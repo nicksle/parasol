@@ -1,0 +1,186 @@
+/* ============================================================
+   PARASOL — skeleton
+   Paginated scroll: CSS scroll-snap on the root, one full-viewport
+   section per "page". Same approach as the hard-reset site.
+   ============================================================ */
+
+:root{
+  --ink:#171412;
+  --paper:#f6f1e9;
+  --muted:#7b736a;
+  --rule:rgba(23,20,18,.14);
+  --accent:#b4462f;
+  --serif:"Georgia","Times New Roman",serif;
+  --sans:ui-sans-serif,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --nav-h:64px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+/* ---- the paginated scroll ---- */
+html{
+  scroll-behavior:smooth;
+  scroll-snap-type:y mandatory;   /* every scroll lands on a section */
+}
+html.intro-active{overflow:hidden;scroll-snap-type:none}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  line-height:1.5;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:var(--accent);color:var(--paper)}
+
+.site{opacity:0;transition:opacity .9s var(--ease)}
+.site--in{opacity:1}
+
+.page{
+  min-height:100svh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:calc(var(--nav-h) + 40px) 0 60px;
+  position:relative;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;        /* never skip past a section in one flick */
+}
+
+/* ============================================================
+   INTRO
+   ============================================================ */
+.intro{
+  position:fixed;inset:0;z-index:200;
+  background:var(--paper);
+  display:grid;place-items:center;
+  transition:opacity .75s var(--ease);
+}
+.intro--leaving{opacity:0;pointer-events:none}
+.intro__center{position:relative;display:flex;flex-direction:column;align-items:center}
+.intro__stage{will-change:transform}
+/* line-drawing parasol: uniform ink stroke, paper fill for hidden-line removal */
+.parasol{
+  width:clamp(180px,26vw,280px);height:auto;display:block;overflow:visible;
+  --line:var(--ink);
+  --line-w:1.9;
+}
+.parasol path,.parasol circle{
+  stroke:var(--line);
+  stroke-width:var(--line-w);
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  vector-effect:non-scaling-stroke;
+}
+.parasol__shaft path,.parasol__shaft circle{fill:none}
+.parasol__canopy path{fill:var(--paper)}
+.parasol__finial circle{fill:var(--line)}
+
+.intro__shadow{
+  position:absolute;left:50%;bottom:-6px;
+  width:150px;height:16px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(23,20,18,.55),transparent);
+  opacity:0;transform:translate(-50%,0);
+  will-change:transform,opacity;pointer-events:none;
+}
+.intro__mark{
+  margin-top:34px;
+  font-family:var(--serif);font-weight:400;
+  font-size:clamp(30px,5vw,54px);
+  letter-spacing:.5em;text-indent:.5em;   /* keep it optically centred while tracking in */
+  opacity:0;will-change:opacity,transform,letter-spacing;
+}
+.intro__skip{
+  position:absolute;bottom:28px;left:50%;transform:translateX(-50%);
+  font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);
+  padding:8px 14px;transition:color .2s
+}
+.intro__skip:hover{color:var(--ink)}
+
+/* ============================================================
+   CHROME
+   ============================================================ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;height:var(--nav-h);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;
+  background:color-mix(in srgb,var(--paper) 78%,transparent);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--rule);
+}
+.brand{font-family:var(--serif);font-size:20px;letter-spacing:.02em}
+.nav-links{display:flex;gap:26px;list-style:none}
+.nav-links button{
+  color:var(--muted);font-size:13px;
+  letter-spacing:.12em;text-transform:uppercase;transition:color .2s
+}
+.nav-links button:hover,.nav-links button.current{color:var(--ink)}
+@media (max-width:640px){ .nav-links{display:none} }
+
+.pager{
+  position:fixed;right:22px;top:50%;transform:translateY(-50%);
+  z-index:100;display:flex;flex-direction:column;gap:14px
+}
+.pager button{
+  width:9px;height:9px;border-radius:50%;padding:0;
+  border:1px solid var(--ink);background:transparent;
+  transition:background .25s var(--ease),transform .25s var(--ease)
+}
+.pager button.current{background:var(--ink);transform:scale(1.25)}
+.pager button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media (max-width:640px){ .pager{display:none} }
+
+/* ============================================================
+   LAYOUT + TYPE
+   ============================================================ */
+.wrap{width:min(980px,calc(100% - 48px));margin:0 auto}
+.center{text-align:center;display:flex;flex-direction:column;align-items:center;gap:22px}
+
+.display{font-family:var(--serif);font-weight:400;font-size:clamp(56px,12vw,148px);line-height:.95;letter-spacing:-.02em}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(30px,4.4vw,54px);line-height:1.1;margin-bottom:22px}
+h3{font-family:var(--sans);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+.lede{font-size:clamp(16px,2vw,20px);color:var(--muted);max-width:44ch}
+.body{font-size:17px;color:var(--muted);max-width:56ch}
+
+.btn{
+  display:inline-block;text-decoration:none;color:var(--ink);
+  border:1px solid var(--ink);border-radius:999px;
+  padding:12px 30px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  transition:background .25s var(--ease),color .25s var(--ease)
+}
+.btn:hover{background:var(--ink);color:var(--paper)}
+
+.menu-list{list-style:none;display:flex;flex-direction:column;gap:16px;max-width:640px}
+.menu-list li{display:flex;align-items:baseline;gap:12px;font-size:17px}
+.menu-list .dots{flex:1;border-bottom:1px dotted var(--rule);transform:translateY(-4px)}
+
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:36px}
+
+.foot{
+  margin-top:60px;display:flex;gap:24px;justify-content:center;flex-wrap:wrap;
+  font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)
+}
+
+.page--hero{justify-content:center}
+.scroll-hint{
+  position:absolute;bottom:34px;left:50%;transform:translateX(-50%);
+  font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);
+  animation:bob 2.4s var(--ease) infinite
+}
+@keyframes bob{0%,100%{transform:translate(-50%,0);opacity:.55}50%{transform:translate(-50%,6px);opacity:1}}
+
+/* ---- reveal on enter ---- */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.reveal.show{opacity:1;transform:none}
+.wrap > .reveal:nth-child(2){transition-delay:.08s}
+.wrap > .reveal:nth-child(3){transition-delay:.16s}
+.wrap > .reveal:nth-child(4){transition-delay:.24s}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+  .scroll-hint{animation:none}
+}

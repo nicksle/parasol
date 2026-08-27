@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Parasol Services Panes</title>
+<style>
+:root{
+  --ink:#171412;
+  --paper:#F0E9D8;
+  --muted:#7b736a;
+  --rule:rgba(23,20,18,.14);
+  --accent:#b4462f;
+  --field:#0C2620;
+  --field-deep:#071913;
+  --brass-lit:#E0C489;
+  --serif:"Georgia","Times New Roman",serif;
+  --sans:ui-sans-serif,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-snap-type:y mandatory;scroll-behavior:smooth;height:100%}
+body{
+  background:var(--paper);color:var(--ink);
+  font-family:var(--sans);line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+
+/* ---- deck chrome (lab only — none of this ships) ------------------------ */
+.v{
+  min-height:100svh;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:80px 0 96px;
+  position:relative;
+  scroll-snap-align:start;scroll-snap-stop:always;
+  overflow:hidden;
+}
+.wrap{width:min(980px,calc(100% - 48px));margin:0 auto}
+
+.dots{
+  position:fixed;right:20px;top:50%;transform:translateY(-50%);
+  z-index:60;display:flex;flex-direction:column;gap:12px;
+}
+.dots button{
+  width:9px;height:9px;border-radius:50%;padding:0;
+  border:1px solid var(--ink);background:transparent;
+  transition:background .25s var(--ease),transform .25s var(--ease);
+}
+.dots button.on{background:var(--ink);transform:scale(1.3)}
+
+.bar{
+  position:fixed;left:0;right:0;bottom:0;z-index:60;
+  display:flex;align-items:baseline;gap:14px;
+  padding:11px 20px;
+  background:color-mix(in srgb,var(--paper) 88%,transparent);
+  backdrop-filter:blur(10px);
+  border-top:1px solid var(--rule);
+  font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
+}
+.bar-id{color:var(--accent);font-variant-numeric:tabular-nums}
+.bar-name{font-weight:600}
+.bar-note{
+  color:var(--muted);text-transform:none;letter-spacing:0;
+  font-size:12.5px;flex:1 1 auto;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.bar-keys{color:var(--muted);white-space:nowrap}
+@media (max-width:820px){.bar-note{display:none}}
+body.bare .dots,body.bare .bar{display:none}
+body.bare .v{padding-bottom:80px}
+
+/* ---- shared section vocabulary (this is the part that ships) ------------ */
+.eyebrow{
+  font-size:12px;letter-spacing:.18em;text-transform:uppercase;
+  color:var(--muted);margin-bottom:18px;
+}
+.svc-shot{
+  position:absolute;inset:0;
+  background-size:cover;background-position:center;
+  opacity:0;transition:opacity .55s var(--ease);
+}
+.svc-shot.on{opacity:1}
+
+.svc-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.svc{display:grid;gap:8px;align-content:start;padding:clamp(22px,3vh,32px) clamp(16px,2.2vw,28px)}
+.svc-when{
+  font-size:12px;letter-spacing:.13em;text-transform:uppercase;
+  font-variant-numeric:tabular-nums;
+}
+.svc-name{
+  font-family:var(--serif);font-weight:400;
+  font-size:clamp(24px,2.7vw,36px);line-height:1.05;letter-spacing:-.01em;
+}
+.svc-line{font-size:15px;max-width:30ch}
+.svc-go{
+  justify-self:start;margin-top:6px;
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12px;letter-spacing:.11em;text-transform:uppercase;
+  border-bottom:1px solid currentColor;padding-bottom:3px;
+  transition:color .24s var(--ease),opacity .24s var(--ease);
+}
+
+/* ---- 01 · plate above (what is built today) ----------------------------- */
+#v1 .svc-plate{
+  position:relative;width:100%;
+  height:clamp(170px,34vh,400px);
+  margin-bottom:clamp(18px,2.6vh,30px);
+  overflow:hidden;background:var(--rule);
+}
+#v1 .svc-row{border-top:1px solid var(--rule)}
+#v1 .svc{border-left:1px solid var(--rule)}
+#v1 .svc:first-child{border-left:0;padding-left:0}
+#v1 .svc-when,#v1 .svc-line{color:var(--muted)}
+#v1 .svc-name{color:var(--ink)}
+#v1 .svc-go{color:var(--ink);border-color:var(--rule)}
+#v1 .svc-go:hover{color:var(--accent);border-color:var(--accent)}
+
+/* ---- 02 · glass pane ---------------------------------------------------- */
+/* The image becomes the section. The row sits on it as one translucent pane,
+   blurring what is behind it. The pane needs its own tint, not just blur:
+   blur alone keeps the underlying luminance, so text would survive the dark
+   dinner shot and disappear on the bright brunch one. */
+#v2 .svc-stage{
+  position:relative;width:100%;
+  height:clamp(420px,68vh,660px);
+  overflow:hidden;background:var(--field-deep);
+}
+#v2 .svc-pane{
+  position:absolute;left:0;right:0;bottom:0;
+  background:color-mix(in srgb,var(--field-deep) 62%,transparent);
+  backdrop-filter:blur(18px) saturate(120%);
+  -webkit-backdrop-filter:blur(18px) saturate(120%);
+  border-top:1px solid rgba(240,233,216,.20);
+}
+#v2 .svc{border-left:1px solid rgba(240,233,216,.14)}
+#v2 .svc:first-child{border-left:0}
+#v2 .svc-when{color:var(--brass-lit)}
+#v2 .svc-name{color:var(--paper)}
+#v2 .svc-line{color:rgba(240,233,216,.74)}
+#v2 .svc-go{color:var(--paper);border-color:rgba(240,233,216,.34)}
+#v2 .svc-go:hover{color:var(--brass-lit);border-color:var(--brass-lit)}
+/* no backdrop-filter (older Safari, Firefox with the flag off): fall back to
+   an opaque pane rather than unreadable text over a photograph */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #v2 .svc-pane{background:color-mix(in srgb,var(--field-deep) 92%,transparent)}
+}
+
+/* ---- 03 · glass pane, full bleed ---------------------------------------- */
+/* Same pane, but the photograph runs the whole width of the viewport and the
+   pane stays inside the text column — so the image reads as the room and the
+   pane as something set down on it. */
+#v3{padding:0}
+#v3 .svc-stage{
+  position:absolute;inset:0;
+  overflow:hidden;background:var(--field-deep);
+}
+#v3 .v-inner{position:relative;z-index:1;width:100%;padding:80px 0 96px}
+#v3 .svc-pane{
+  background:color-mix(in srgb,var(--field-deep) 52%,transparent);
+  backdrop-filter:blur(22px) saturate(120%);
+  -webkit-backdrop-filter:blur(22px) saturate(120%);
+  border:1px solid rgba(240,233,216,.18);
+}
+#v3 .eyebrow{color:rgba(240,233,216,.6)}
+#v3 .svc{border-left:1px solid rgba(240,233,216,.14)}
+#v3 .svc:first-child{border-left:0}
+#v3 .svc-when{color:var(--brass-lit)}
+#v3 .svc-name{color:var(--paper)}
+#v3 .svc-line{color:rgba(240,233,216,.74)}
+#v3 .svc-go{color:var(--paper);border-color:rgba(240,233,216,.34)}
+#v3 .svc-go:hover{color:var(--brass-lit);border-color:var(--brass-lit)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #v3 .svc-pane{background:color-mix(in srgb,var(--field-deep) 90%,transparent)}
+}
+
+/* ---- 04 · fluted glass -------------------------------------------------- */
+/* Reeded glass, and light rather than dark — so the section keeps the page's
+   cream instead of borrowing the hero's forest.
+
+   The flutes are a striped overlay over ONE blur, not N separately-blurred
+   slices. Real reeded glass refracts, and backdrop-filter cannot offset what
+   it samples, so per-slice blur would not buy actual distortion — it would
+   just cost 60+ backdrop-filter layers, which is genuinely expensive. The
+   stripes carry the read on their own.
+
+   A light pane has one problem a dark pane does not: it has to stay light
+   over ALL three photographs, and the dinner shot is nearly black. Tinting the
+   pane far enough to survive that makes it opaque over the bright brunch shot,
+   which kills the glass. So the lifting is done UNDER the pane instead — a
+   paper scrim graded into the bottom of the image — and the pane itself stays
+   genuinely translucent. Same move as the hero's scrim under the wordmark.
+
+   Paint order is shots → scrim → pane, which is why the scrim is a real
+   element: a ::after on the stage would paint above the pane, not below it. */
+#v4 .svc-stage{
+  position:relative;width:100%;
+  height:clamp(480px,74vh,720px);
+  overflow:hidden;background:var(--field-deep);
+}
+#v4 .flute-scrim{
+  position:absolute;left:0;right:0;bottom:0;height:58%;
+  background:linear-gradient(to bottom,
+    rgba(240,233,216,0) 0%,
+    rgba(240,233,216,.30) 42%,
+    rgba(240,233,216,.62) 100%);
+  pointer-events:none;
+}
+#v4 .svc-pane{
+  position:absolute;
+  left:16px;right:16px;bottom:16px;
+  overflow:hidden;
+  background:color-mix(in srgb,var(--paper) 38%,transparent);
+  backdrop-filter:blur(14px) saturate(112%) brightness(1.12);
+  -webkit-backdrop-filter:blur(14px) saturate(112%) brightness(1.12);
+  border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 26px 64px -28px rgba(23,20,18,.5);
+}
+#v4 .svc-pane::before{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,
+    rgba(255,255,255,.50) 0px,
+    rgba(255,255,255,.16) 3px,
+    rgba(255,255,255,0)   9px,
+    rgba(23,20,18,.075)  16px,
+    rgba(255,255,255,.50) 20px);
+}
+#v4 .svc-row{position:relative;z-index:1}
+/* the breathing room: no vertical dividers (the flutes already give rhythm),
+   and roughly half again the padding of the other panes */
+#v4 .svc{border-left:0;gap:11px;padding:clamp(20px,2.6vh,30px) clamp(15px,1.9vw,24px)}
+#v4 .svc-when{color:rgba(23,20,18,.62)}
+#v4 .svc-name{color:var(--ink)}
+#v4 .svc-line{color:rgba(23,20,18,.72)}
+#v4 .svc-go{color:var(--ink);border-color:rgba(23,20,18,.32)}
+#v4 .svc-go:hover{color:var(--accent);border-color:var(--accent)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #v4 .svc-pane{background:color-mix(in srgb,var(--paper) 94%,transparent)}
+}
+
+/* ---- 05 · clear pane ---------------------------------------------------- */
+/* 01 and 04 crossed: 04's inset light pane, its scrim and its breathing room,
+   with the reeding dropped — and 01's hairline dividers back, because those
+   were only removed in 04 on the grounds that the flutes already gave the row
+   its vertical rhythm. Take the flutes away and the columns need the rules. */
+#v5 .svc-stage{
+  position:relative;width:100%;
+  height:clamp(480px,74vh,720px);
+  overflow:hidden;background:var(--field-deep);
+}
+#v5 .flute-scrim{
+  position:absolute;left:0;right:0;bottom:0;height:58%;
+  background:linear-gradient(to bottom,
+    rgba(240,233,216,0) 0%,
+    rgba(240,233,216,.30) 42%,
+    rgba(240,233,216,.62) 100%);
+  pointer-events:none;
+}
+#v5 .svc-pane{
+  position:absolute;
+  left:16px;right:16px;bottom:16px;
+  overflow:hidden;
+  background:color-mix(in srgb,var(--paper) 42%,transparent);
+  backdrop-filter:blur(16px) saturate(112%) brightness(1.12);
+  -webkit-backdrop-filter:blur(16px) saturate(112%) brightness(1.12);
+  border:1px solid rgba(255,255,255,.5);
+  box-shadow:0 26px 64px -28px rgba(23,20,18,.5);
+}
+/* Tighter than 04 shipped with. The generous padding was tuned when the row
+   sat on open cream and had no edge of its own — inside a pane with a visible
+   border, the same figure reads as the text drifting away from the frame. The
+   breathing room now comes from the pane's inset against the image, not from
+   padding inside it. */
+#v5 .svc{
+  gap:11px;
+  padding:clamp(20px,2.6vh,30px) clamp(15px,1.9vw,24px);
+  border-left:1px solid rgba(23,20,18,.16);
+}
+#v5 .svc:first-child{border-left:0}
+#v5 .svc-when{color:rgba(23,20,18,.62)}
+#v5 .svc-name{color:var(--ink)}
+#v5 .svc-line{color:rgba(23,20,18,.72)}
+#v5 .svc-go{color:var(--ink);border-color:rgba(23,20,18,.32)}
+#v5 .svc-go:hover{color:var(--accent);border-color:var(--accent)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #v5 .svc-pane{background:color-mix(in srgb,var(--paper) 94%,transparent)}
+}
+
+/* ---- 06 · clear pane + time of day -------------------------------------- */
+/* 05, plus a slight tint that moves with the hovered service. The whole of the
+   first lab's variant 06 ("Sun path") reduced to the one thing it was actually
+   for: the section's light saying what time it is.
+
+   One token drives three surfaces — the page ground, the scrim over the image
+   and the pane's own tint — so they can never drift apart. Kept inside the
+   cream family on purpose: this is meant to be felt, not read.
+
+   The scrim is a solid colour under a mask gradient, not a gradient itself,
+   because gradients do not transition. Only background-color animates, so the
+   fade has to live in the mask for the tint change to be smooth. */
+#v6 .svc-stage{
+  position:relative;width:100%;
+  height:clamp(480px,74vh,720px);
+  overflow:hidden;background:var(--field-deep);
+}
+#v6{--tod:#F6F2E8;background-color:var(--tod);transition:background-color 700ms var(--ease)}
+#v6[data-svc="happy"]{--tod:#F4E9D5}   /* late afternoon, warmer */
+#v6[data-svc="dinner"]{--tod:#E6E0D3}  /* dusk: deeper, slightly cooler */
+
+#v6 .flute-scrim{
+  position:absolute;left:0;right:0;bottom:0;height:58%;
+  background-color:var(--tod);opacity:.62;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.48) 42%,#000 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.48) 42%,#000 100%);
+  transition:background-color 700ms var(--ease);
+  pointer-events:none;
+}
+#v6 .svc-pane{
+  position:absolute;left:16px;right:16px;bottom:16px;
+  overflow:hidden;
+  background:color-mix(in srgb,var(--tod) 42%,transparent);
+  backdrop-filter:blur(16px) saturate(112%) brightness(1.12);
+  -webkit-backdrop-filter:blur(16px) saturate(112%) brightness(1.12);
+  border:1px solid rgba(255,255,255,.5);
+  box-shadow:0 26px 64px -28px rgba(23,20,18,.5);
+  transition:background-color 700ms var(--ease);
+}
+#v6 .svc{
+  gap:11px;
+  padding:clamp(20px,2.6vh,30px) clamp(15px,1.9vw,24px);
+  border-left:1px solid rgba(23,20,18,.16);
+}
+#v6 .svc:first-child{border-left:0}
+#v6 .svc-when{color:rgba(23,20,18,.62)}
+#v6 .svc-name{color:var(--ink)}
+#v6 .svc-line{color:rgba(23,20,18,.72)}
+#v6 .svc-go{color:var(--ink);border-color:rgba(23,20,18,.32)}
+#v6 .svc-go:hover{color:var(--accent);border-color:var(--accent)}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  #v6 .svc-pane{background:color-mix(in srgb,var(--tod) 94%,transparent)}
+}
+
+@media (max-width:820px){
+  .svc-row{grid-template-columns:1fr}
+  .svc{border-left:0 !important;padding-left:0}
+  #v1 .svc{border-top:1px solid var(--rule)}
+  #v1 .svc:first-child{border-top:0}
+  #v2 .svc,#v3 .svc{border-top:1px solid rgba(240,233,216,.14);padding-left:clamp(16px,2.2vw,28px)}
+  #v2 .svc:first-child,#v3 .svc:first-child{border-top:0}
+  #v1 .svc-plate{height:clamp(150px,26vh,240px)}
+  /* Stacked, the pane is taller than any sane fixed stage, so it stops being
+     absolute and flows. ::before reserves the image band above it; the shots
+     still cover the whole stage, so the pane keeps its photograph behind it. */
+  #v2 .svc-stage,#v4 .svc-stage,#v5 .svc-stage,#v6 .svc-stage{height:auto}
+  #v2 .svc-stage::before,#v4 .svc-stage::before,#v5 .svc-stage::before,#v6 .svc-stage::before{content:"";display:block;height:clamp(200px,32vh,300px)}
+  #v2 .svc-pane,#v4 .svc-pane,#v5 .svc-pane,#v6 .svc-pane{position:static}
+  #v4 .svc-pane,#v5 .svc-pane,#v6 .svc-pane{margin:16px}
+  #v4 .svc,#v5 .svc,#v6 .svc{border-top:1px solid rgba(23,20,18,.14)}
+  #v4 .svc:first-child,#v5 .svc:first-child,#v6 .svc:first-child{border-top:0}
+  .svc-line{max-width:none}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition-duration:1ms !important}
+}
+</style>
+</head>
+<body>
+<main id="deck">
+  <section class="v" id="v1"
+    data-name="Plate above"
+    data-note="What is built today. Image and row are separate blocks, both the width of the text column. Everything is legible because nothing overlaps.">
+    <div class="wrap">
+      <p class="eyebrow">01 — Join us for</p>
+      <div class="svc-plate" data-stage="1" aria-hidden="true"></div>
+      <div class="svc-row" data-row="1"></div>
+    </div>
+  </section>
+
+  <section class="v" id="v2"
+    data-name="Glass pane"
+    data-note="The image becomes the section and the row sits on it as one frosted pane. Tinted as well as blurred — blur alone keeps the photo's luminance, so text would survive dinner and vanish on brunch.">
+    <div class="wrap">
+      <p class="eyebrow">01 — Join us for</p>
+      <div class="svc-stage" data-stage="2">
+        <div class="svc-pane"><div class="svc-row" data-row="2"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="v" id="v3"
+    data-name="Glass pane, full bleed"
+    data-note="Same pane, but the photograph runs the full width of the viewport and the pane stays inside the text column — the image reads as the room, the pane as something set down on it.">
+    <div class="svc-stage" data-stage="3" aria-hidden="true"></div>
+    <div class="v-inner">
+      <div class="wrap">
+        <p class="eyebrow">01 — Join us for</p>
+        <div class="svc-pane"><div class="svc-row" data-row="3"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="v" id="v4"
+    data-name="Fluted glass"
+    data-note="Reeded glass, and light rather than dark — the section keeps the page's cream instead of borrowing the hero's forest. Pane inset from the image on all three sides, no column dividers, half again the padding.">
+    <div class="wrap">
+      <p class="eyebrow">01 — Join us for</p>
+      <div class="svc-stage" data-stage="4">
+        <div class="flute-scrim" aria-hidden="true"></div>
+        <div class="svc-pane"><div class="svc-row" data-row="4"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="v" id="v5"
+    data-name="Clear pane"
+    data-note="01 and 04 crossed: 04's inset light pane, scrim and breathing room, with the reeding dropped — and 01's hairline dividers back, since the flutes were the only thing giving the columns rhythm without them.">
+    <div class="wrap">
+      <p class="eyebrow">01 — Join us for</p>
+      <div class="svc-stage" data-stage="5">
+        <div class="flute-scrim" aria-hidden="true"></div>
+        <div class="svc-pane"><div class="svc-row" data-row="5"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="v" id="v6" data-svc="brunch"
+    data-name="Clear pane, timed light"
+    data-note="05 plus a slight tint that moves with the hovered service — morning, late afternoon, dusk. One token drives the page ground, the scrim and the pane together. Kept inside the cream family: meant to be felt, not read.">
+    <div class="wrap">
+      <p class="eyebrow">01 — Join us for</p>
+      <div class="svc-stage" data-stage="6">
+        <div class="flute-scrim" aria-hidden="true"></div>
+        <div class="svc-pane"><div class="svc-row" data-row="6"></div></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="dots" id="dots" aria-label="Variant"></nav>
+
+<footer class="bar">
+  <span class="bar-id" id="barId">01 / 06</span>
+  <span class="bar-name" id="barName">Plate above</span>
+  <span class="bar-note" id="barNote"></span>
+  <span class="bar-keys">↑ ↓ page · 1–6 jump · H hides this</span>
+</footer>
+
+<script>
+(() => {
+  'use strict'
+
+  /* Same three services and the same placeholder photography as the build.
+     All Unsplash License. brunch Colin Michel · happy David Todd McCarty ·
+     dinner Ambitious Studio | Rick Barrett. */
+  const SERVICES = [
+    {
+      key: 'brunch', name: 'Brunch', when: 'Sat & Sun · 10 – 2',
+      line: 'Eggs, a great deal of citrus, and the good bread while it lasts.',
+      go: 'See the brunch menu',
+      img: 'https://images.unsplash.com/photo-1621523133136-cea844f32bdf?auto=format&fit=crop&w=1600&q=75',
+    },
+    {
+      key: 'happy', name: 'Happy Hour', when: 'Tue – Fri · 4.30 – 6',
+      line: 'Half-price oysters and a short list of cold things, counter only.',
+      go: 'See what’s pouring',
+      img: 'https://images.unsplash.com/photo-1755633128332-269b5ccac6fd?auto=format&fit=crop&w=1600&q=75',
+    },
+    {
+      key: 'dinner', name: 'Dinner', when: 'Tue – Sat · from 5.30',
+      line: 'Five courses, written that afternoon and cooked over the fire.',
+      go: 'See the menu',
+      img: 'https://images.unsplash.com/photo-1706011465964-7a226eea129a?auto=format&fit=crop&w=1600&q=75',
+    },
+  ]
+
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]
+  ))
+
+  const ARROW =
+    '<svg width="14" height="8" viewBox="0 0 14 8" fill="none" stroke="currentColor"' +
+    ' stroke-width="1.2" aria-hidden="true"><path d="M0 4h12M9 1l3 3-3 3"/></svg>'
+
+  /* Every variant paints the same three stacked shots — all in the DOM up
+     front, cross-fading on opacity, so nothing is fetched on first hover. */
+  document.querySelectorAll('[data-stage]').forEach((stage) => {
+    /* insertAdjacentHTML, NOT innerHTML: in variant 02 the pane is a child of
+       the stage, and assigning innerHTML would delete it. 'afterbegin' also
+       puts the shots before the pane in DOM order, which is what stacks the
+       pane above them. */
+    stage.insertAdjacentHTML('afterbegin', SERVICES.map((s, i) =>
+      `<div class="svc-shot${i === 0 ? ' on' : ''}" data-i="${i}" style="background-image:url(${s.img})"></div>`
+    ).join(''))
+  })
+
+  document.querySelectorAll('[data-row]').forEach((row) => {
+    const id = row.dataset.row
+    const stage = document.querySelector(`[data-stage="${id}"]`)
+
+    row.innerHTML = SERVICES.map((s, i) => `
+      <div class="svc" data-i="${i}">
+        <p class="svc-when">${esc(s.when)}</p>
+        <h3 class="svc-name">${esc(s.name)}</h3>
+        <p class="svc-line">${esc(s.line)}</p>
+        <button class="svc-go" type="button">${esc(s.go)}${ARROW}</button>
+      </div>`).join('')
+
+    const section = row.closest('.v')
+    const show = (i) => {
+      stage.querySelectorAll('.svc-shot')
+        .forEach((el) => el.classList.toggle('on', Number(el.dataset.i) === i))
+      // only variant 06 styles on this, but publishing it everywhere costs
+      // nothing and means any variant can opt into the tint with CSS alone
+      section.dataset.svc = SERVICES[i].key
+    }
+
+    row.querySelectorAll('.svc').forEach((cell) => {
+      const i = Number(cell.dataset.i)
+      cell.addEventListener('mouseenter', () => show(i))
+      cell.querySelector('.svc-go').addEventListener('focus', () => show(i))
+    })
+    // resting state is the first service, never nothing
+    row.addEventListener('mouseleave', () => show(0))
+  })
+
+  // ------------------------------------------------------------- pager ----
+  const views = [...document.querySelectorAll('.v')]
+  const dots = document.getElementById('dots')
+  const barId = document.getElementById('barId')
+  const barName = document.getElementById('barName')
+  const barNote = document.getElementById('barNote')
+  let at = 0
+
+  dots.innerHTML = views.map((v, i) =>
+    `<button type="button" aria-label="${esc(v.dataset.name)}"${i === 0 ? ' class="on"' : ''}></button>`
+  ).join('')
+
+  const paint = (i) => {
+    at = i
+    const v = views[i]
+    barId.textContent = `0${i + 1} / 0${views.length}`
+    barName.textContent = v.dataset.name
+    barNote.textContent = v.dataset.note
+    dots.querySelectorAll('button').forEach((b, n) => b.classList.toggle('on', n === i))
+  }
+
+  const goTo = (i) => {
+    const n = Math.max(0, Math.min(views.length - 1, i))
+    views[n].scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
+  dots.querySelectorAll('button').forEach((b, i) => b.addEventListener('click', () => goTo(i)))
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) paint(views.indexOf(e.target))
+    })
+  }, { threshold: 0.55 })
+  views.forEach((v) => io.observe(v))
+
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') { e.preventDefault(); goTo(at + 1) }
+    else if (e.key === 'ArrowUp' || e.key === 'PageUp') { e.preventDefault(); goTo(at - 1) }
+    else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('bare')
+    else if (/^[1-9]$/.test(e.key)) { e.preventDefault(); goTo(Number(e.key) - 1) }
+  })
+
+  paint(0)
+})()
+</script>
+</body>
+</html>

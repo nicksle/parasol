@@ -1,0 +1,1860 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parasol — geometry lab</title>
+<style>
+  :root {
+    --chrome:   #16181A;
+    --chrome-2: #1E2124;
+    --chrome-3: #2A2E32;
+    --edge:     #34393E;
+    --txt:      #E6E4DF;
+    --dim:      #8A9098;
+    --accent:   #B08D4F;
+    --warn:     #D98C5F;
+    --rec:      #D8574E;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--chrome);
+    color: var(--txt);
+    font-family: var(--sans);
+    font-size: 13px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .lab { display: grid; grid-template-columns: 1fr 330px; min-height: 100vh; }
+
+  /* ---------- stage ---------- */
+  .stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow: hidden;
+  }
+  #stageBg { position: absolute; inset: 0; }
+  #parasol { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* the viewport rectangle: correct aspect, nothing else */
+  .screen {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--ar, 1.6);
+    width: min(100%, calc(88vh * var(--ar, 1.6)));
+    outline: 1px solid rgba(255, 255, 255, 0.10);
+    outline-offset: 0;
+  }
+
+  .devpill {
+    position: absolute; top: 16px; right: 18px;
+    display: flex; gap: 2px; padding: 3px;
+    background: rgba(22, 24, 26, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 7px;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 4;
+  }
+  .devpill button {
+    background: transparent; border: none; border-radius: 5px;
+    padding: 6px 13px; font-size: 11px; letter-spacing: 0.06em;
+    color: rgba(230, 228, 223, 0.62);
+  }
+  .devpill button:hover { background: rgba(255, 255, 255, 0.07); color: var(--txt); }
+  .devpill button.on { background: var(--accent); color: #16181A; font-weight: 600; }
+  .devpill .dims {
+    align-self: center; padding: 0 10px 0 6px;
+    font-family: var(--mono); font-size: 10px;
+    color: rgba(230, 228, 223, 0.4);
+    white-space: nowrap;
+  }
+
+  .readout {
+    position: absolute; left: 20px; bottom: 16px;
+    font-family: var(--mono); font-size: 11px; color: var(--dim);
+    pointer-events: none; mix-blend-mode: difference;
+  }
+  .reclamp {
+    position: absolute; top: 18px; left: 20px;
+    display: none; align-items: center; gap: 8px;
+    font-family: var(--mono); font-size: 11px; color: var(--rec);
+    letter-spacing: 0.08em;
+  }
+  .reclamp.on { display: flex; }
+  .reclamp i {
+    width: 9px; height: 9px; border-radius: 50%; background: var(--rec);
+    animation: blink 1s steps(2) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.25; } }
+
+  /* ---------- panel ---------- */
+  .panel {
+    background: var(--chrome-2); border-left: 1px solid var(--edge);
+    padding: 0 0 40px; overflow-y: auto; max-height: 100vh;
+  }
+  .panel h1 {
+    font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase;
+    margin: 0; padding: 20px 18px 18px;
+    border-bottom: 1px solid var(--edge);
+  }
+  fieldset {
+    border: none; border-bottom: 1px solid var(--edge);
+    margin: 0; padding: 16px 18px 20px;
+  }
+  legend {
+    font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase;
+    color: var(--accent); padding: 0; margin-bottom: 12px;
+  }
+
+  .ctl { margin-bottom: 13px; }
+  .ctl:last-child { margin-bottom: 0; }
+  .ctl label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    gap: 10px; margin-bottom: 5px;
+  }
+  .ctl .name { color: var(--dim); font-size: 11.5px; }
+  .ctl .val {
+    font-family: var(--mono); font-size: 11.5px; color: var(--txt);
+    background: var(--chrome-3); padding: 1px 6px; border-radius: 3px;
+    min-width: 56px; text-align: right;
+  }
+  .ctl .val.warn { color: var(--warn); }
+
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 18px; background: transparent; margin: 0; cursor: ew-resize;
+  }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--edge); border-radius: 2px; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--edge); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%;
+    background: var(--txt); border: none; margin-top: -5.5px;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 13px; height: 13px; border-radius: 50%; background: var(--txt); border: none;
+  }
+  input[type=range]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+
+  button {
+    font-family: var(--sans); font-size: 11px; letter-spacing: 0.08em;
+    color: var(--txt); background: var(--chrome-3);
+    border: 1px solid var(--edge); border-radius: 4px;
+    padding: 8px 10px; cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  button:hover { background: #363B40; border-color: #4A5157; }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  button.on { background: var(--accent); border-color: var(--accent); color: #16181A; }
+  button.record { background: var(--rec); border-color: var(--rec); color: #fff; font-weight: 600; }
+  button:disabled { opacity: 0.45; cursor: default; }
+
+  select {
+    font-family: var(--sans); font-size: 11px; color: var(--txt);
+    background: var(--chrome-3); border: 1px solid var(--edge);
+    border-radius: 4px; padding: 7px 8px; width: 100%;
+  }
+  input[type=text] {
+    font-family: var(--mono); font-size: 11px; color: var(--txt);
+    background: var(--chrome-3); border: 1px solid var(--edge);
+    border-radius: 4px; padding: 7px 8px; width: 100%;
+  }
+  input[type=text]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .swatchrow { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .swatchrow span { flex: 1; color: var(--dim); font-size: 11.5px; }
+  input[type=color] {
+    width: 40px; height: 26px; padding: 0;
+    border: 1px solid var(--edge); border-radius: 4px; background: none; cursor: pointer;
+  }
+  .check { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 11.5px; margin-bottom: 10px; }
+  .check input { accent-color: var(--accent); }
+
+  .hint { margin: 10px 0 0; font-size: 11px; line-height: 1.5; color: var(--dim); }
+  .hint.warn { color: var(--warn); }
+
+  pre {
+    font-family: var(--mono); font-size: 11px; line-height: 1.65;
+    background: var(--chrome); border: 1px solid var(--edge); border-radius: 4px;
+    padding: 12px; margin: 0 0 10px; overflow-x: auto; color: #C8D3C9;
+  }
+
+  .scrub { margin-top: 12px; }
+
+  @media (max-width: 880px) {
+    .lab { grid-template-columns: 1fr; }
+    .stage { min-height: 54vh; }
+    .panel { max-height: none; border-left: none; border-top: 1px solid var(--edge); }
+  }
+</style>
+
+<div class="lab">
+  <div class="stage">
+    <div class="screen" id="screen">
+      <div id="stageBg"></div>
+      <svg id="parasol" viewBox="-160 -160 320 320" aria-label="Parasol preview"></svg>
+    </div>
+    <canvas id="recCanvas"></canvas>
+    <div class="devpill">
+      <button id="stageDesktop" class="on">Desktop</button>
+      <button id="stageMobile">Mobile</button>
+      <span class="dims" id="stageDims"></span>
+    </div>
+    <div class="reclamp" id="reclamp"><i></i><span id="recText">REC</span></div>
+    <div class="readout" id="readout"></div>
+  </div>
+
+  <div class="panel">
+    <h1>Parasol geometry</h1>
+
+    <fieldset>
+      <legend>Rise — tilt tied to Y</legend>
+      <div class="ctl">
+        <label><span class="name">Tilt at the bottom</span><span class="val" id="v_tiltStart"></span></label>
+        <input type="range" id="tiltStart" min="-60" max="80" step="0.5" value="46">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Tilt at rest</span><span class="val" id="v_tilt"></span></label>
+        <input type="range" id="tilt" min="-60" max="80" step="0.5" value="21">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Lift — how far below it starts</span><span class="val" id="v_lift"></span></label>
+        <input type="range" id="lift" min="0" max="320" step="1" value="29">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Scale at the bottom</span><span class="val" id="v_scale0"></span></label>
+        <input type="range" id="scale0" min="0.2" max="1" step="0.01" value="0.52">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Rise duration</span><span class="val" id="v_riseDur"></span></label>
+        <input type="range" id="riseDur" min="0.4" max="6" step="0.1" value="1.8">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Spin at the bottom</span><span class="val" id="v_spin0"></span></label>
+        <input type="range" id="spin0" min="0" max="10" step="0.1" value="4">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Spin decay &#964;</span><span class="val" id="v_tau"></span></label>
+        <input type="range" id="tau" min="0.1" max="3" step="0.05" value="0.3">
+      </div>
+      <div class="ctl scrub">
+        <label><span class="name">Scrub the timeline</span><span class="val" id="v_scrub"></span></label>
+        <input type="range" id="scrub" min="0" max="1" step="0.001" value="1">
+      </div>
+      <div class="row">
+        <button id="playRise">Play rise</button>
+        <button id="toRest">Jump to rest</button>
+      </div>
+      <p class="hint" id="riseHint"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Wordmark</legend>
+      <div class="ctl">
+        <label><span class="name">Text</span></label>
+        <input type="text" id="wordText" value="PARASOL">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Font stack</span></label>
+        <input type="text" id="wordFont" value="Didot, 'Bodoni 72', 'Playfair Display', Georgia, serif">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Size</span><span class="val" id="v_wordSize"></span></label>
+        <input type="range" id="wordSize" min="8" max="90" step="1" value="34">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Y at start</span><span class="val" id="v_wordYStart"></span></label>
+        <input type="range" id="wordYStart" min="-420" max="420" step="1" value="16">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Y at rest</span><span class="val" id="v_wordYEnd"></span></label>
+        <input type="range" id="wordYEnd" min="-420" max="420" step="1" value="26">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Starts at</span><span class="val" id="v_wordStart"></span></label>
+        <input type="range" id="wordStart" min="0" max="6" step="0.05" value="1.5">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Takes</span><span class="val" id="v_wordDur"></span></label>
+        <input type="range" id="wordDur" min="0.1" max="4" step="0.05" value="0.9">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Tracking</span><span class="val" id="v_wordTrack"></span></label>
+        <input type="range" id="wordTrack" min="0" max="1.2" step="0.01" value="0.14">
+      </div>
+      <div class="swatchrow"><span>Colour</span><input type="color" id="cWord" value="#F0E9D8"></div>
+      <div class="row">
+        <button id="wordOn" class="on">Show wordmark</button>
+        <button id="wordPeek">Preview entry</button>
+      </div>
+      <p class="hint" id="wordHint"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Act two</legend>
+      <div class="row" style="margin-bottom:8px">
+        <button id="devDesktop" class="on">Desktop</button>
+        <button id="devMobile">Mobile</button>
+      </div>
+      <div class="row" style="margin-bottom:12px">
+        <button id="tHero">Hero frame</button>
+        <button id="act2Peek">Preview act two</button>
+      </div>
+      <p class="hint" id="devHint" style="margin-top:0;margin-bottom:12px"></p>
+      <div class="ctl">
+        <label><span class="name">Parasol scale</span><span class="val" id="v_parasolScale"></span></label>
+        <input type="range" id="parasolScale" min="0.2" max="2" step="0.01" value="1">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Viewport width</span><span class="val" id="v_heroW"></span></label>
+        <input type="range" id="heroW" min="300" max="1600" step="10" value="620">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Viewport aspect</span><span class="val" id="v_heroAspect"></span></label>
+        <input type="range" id="heroAspect" min="0.5" max="2.6" step="0.01" value="1.6">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Starts at</span><span class="val" id="v_act2Start"></span></label>
+        <input type="range" id="act2Start" min="0" max="8" step="0.05" value="2.5">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Takes</span><span class="val" id="v_act2Dur"></span></label>
+        <input type="range" id="act2Dur" min="0.2" max="5" step="0.05" value="1.1">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Wordmark margin at end</span><span class="val" id="v_act2Pad"></span></label>
+        <input type="range" id="act2Pad" min="-160" max="160" step="1" value="24">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Parasol fades to</span><span class="val" id="v_act2Fade"></span></label>
+        <input type="range" id="act2Fade" min="0" max="1" step="0.01" value="0">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Parasol exit spin</span><span class="val" id="v_act2Spin"></span></label>
+        <input type="range" id="act2Spin" min="-4" max="4" step="0.05" value="1.6">
+      </div>
+      <p class="hint" id="act2Hint"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Record</legend>
+      <div class="ctl">
+        <label><span class="name">What to capture</span></label>
+        <select id="recMode">
+          <option value="rise">The rise, then settle</option>
+          <option value="idle">Idle spin, seamless loop</option>
+        </select>
+      </div>
+      <div class="ctl">
+        <label><span class="name">Duration</span><span class="val" id="v_recDur"></span></label>
+        <input type="range" id="recDur" min="0.5" max="12" step="0.1" value="4">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Frame width</span><span class="val" id="v_recSize"></span></label>
+        <input type="range" id="recSize" min="240" max="1440" step="40" value="800">
+      </div>
+      <label class="check"><input type="checkbox" id="alpha"> Transparent background</label>
+      <button id="rec" class="record" style="width:100%">Record clip</button>
+      <p class="hint" id="recHint">Records the parasol on its own and downloads it. Idle mode rounds to a whole number of turns so the clip loops without a seam.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Canopy</legend>
+      <div class="ctl">
+        <label><span class="name">Ribs</span><span class="val" id="v_ribs"></span></label>
+        <input type="range" id="ribs" min="5" max="32" step="1" value="16">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Radius</span><span class="val" id="v_r"></span></label>
+        <input type="range" id="r" min="40" max="140" step="1" value="104">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Height — apex above rim</span><span class="val" id="v_h"></span></label>
+        <input type="range" id="h" min="0" max="130" step="1" value="58">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Sag — scallop hang</span><span class="val" id="v_sag"></span></label>
+        <input type="range" id="sag" min="0" max="24" step="0.1" value="9">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Bulge — scallop reach</span><span class="val" id="v_bulge"></span></label>
+        <input type="range" id="bulge" min="0.8" max="1.35" step="0.01" value="1">
+      </div>
+      <p class="hint" id="bulgeHint"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Shaft</legend>
+      <div class="ctl">
+        <label><span class="name">Length below rim</span><span class="val" id="v_shaft"></span></label>
+        <input type="range" id="shaft" min="0" max="200" step="1" value="150">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Knob radius</span><span class="val" id="v_knob"></span></label>
+        <input type="range" id="knob" min="0" max="16" step="0.5" value="6">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Knob rise above apex</span><span class="val" id="v_rise"></span></label>
+        <input type="range" id="rise" min="0" max="48" step="1" value="18">
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Tassels</legend>
+      <div class="ctl">
+        <label><span class="name">Where they hang</span></label>
+        <select id="tasAttach">
+          <option value="none">None</option>
+          <option value="tip">Rib tips</option>
+          <option value="sag">Scallop low points</option>
+          <option value="fringe">Fringe along the whole edge</option>
+          <option value="finial">Finial only</option>
+        </select>
+      </div>
+      <div class="ctl">
+        <label><span class="name">Variation</span><span class="val" id="v_tasVary"></span></label>
+        <input type="range" id="tasVary" min="0" max="1" step="0.01" value="0.35">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Fringe per gore</span><span class="val" id="v_tasDensity"></span></label>
+        <input type="range" id="tasDensity" min="1" max="14" step="1" value="5">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Every nth rib</span><span class="val" id="v_tasEvery"></span></label>
+        <input type="range" id="tasEvery" min="1" max="8" step="1" value="2">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Length</span><span class="val" id="v_tasLen"></span></label>
+        <input type="range" id="tasLen" min="4" max="90" step="1" value="26">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Cord vs. skirt</span><span class="val" id="v_tasCord"></span></label>
+        <input type="range" id="tasCord" min="0" max="0.9" step="0.01" value="0.45">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Head radius</span><span class="val" id="v_tasHead"></span></label>
+        <input type="range" id="tasHead" min="0" max="10" step="0.25" value="2.5">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Strands</span><span class="val" id="v_tasStrands"></span></label>
+        <input type="range" id="tasStrands" min="1" max="9" step="1" value="3">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Spread</span><span class="val" id="v_tasSpread"></span></label>
+        <input type="range" id="tasSpread" min="0" max="55" step="1" value="16">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Swing at full spin</span><span class="val" id="v_tasSwing"></span></label>
+        <input type="range" id="tasSwing" min="0" max="85" step="1" value="42">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Line weight</span><span class="val" id="v_tasLw"></span></label>
+        <input type="range" id="tasLw" min="0.15" max="5" step="0.05" value="0.9">
+      </div>
+      <p class="hint" id="tasHint"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Shading</legend>
+      <div class="ctl">
+        <label><span class="name">Amount</span><span class="val" id="v_shadeAmt"></span></label>
+        <input type="range" id="shadeAmt" min="0" max="1" step="0.01" value="0">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Light azimuth</span><span class="val" id="v_lightAz"></span></label>
+        <input type="range" id="lightAz" min="0" max="360" step="1" value="140">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Light elevation</span><span class="val" id="v_lightEl"></span></label>
+        <input type="range" id="lightEl" min="-30" max="90" step="1" value="55">
+      </div>
+      <div class="ctl">
+        <label><span class="name">Underside darkness</span><span class="val" id="v_insideDark"></span></label>
+        <input type="range" id="insideDark" min="0" max="1" step="0.01" value="0.65">
+      </div>
+      <div class="swatchrow"><span>Lit tone</span><input type="color" id="cLit" value="#1B4034"></div>
+      <div class="swatchrow"><span>Shadow tone</span><input type="color" id="cShade" value="#061711"></div>
+      <p class="hint" id="shadeHint"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Ink</legend>
+      <div class="ctl">
+        <label><span class="name">Line weight</span><span class="val" id="v_lw"></span></label>
+        <input type="range" id="lw" min="0.4" max="5" step="0.1" value="1.5">
+      </div>
+      <div class="swatchrow"><span>Line</span><input type="color" id="cLine" value="#B08D4F"></div>
+      <div class="swatchrow"><span>Background &amp; gore fill</span><input type="color" id="cBg" value="#0C2620"></div>
+      <div class="row">
+        <button id="presetGreen">Green / brass</button>
+        <button id="presetCream">Cream / ink</button>
+      </div>
+      <p class="hint">Fill is locked to the background — that shared value is what makes near panels hide the ribs behind them.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Show</legend>
+      <div class="row" style="margin-bottom:8px">
+        <button id="tOcc" class="on">Occlusion</button>
+        <button id="tGuides">Construction</button>
+      </div>
+      <div class="row" style="margin-bottom:8px">
+        <button id="tLock" style="width:100%">Lock frame</button>
+      </div>
+      <p class="hint" id="lockHint">The frame is sized to fit whatever is in it, so moving the wordmark resizes it and the parasol shifts with it. Lock the frame to pin it and move the wordmark on its own.</p>
+      <p class="hint">Construction draws the rim ellipse, the silhouette edges, the apex, and a dot at each sag point the curve is solved through. It is never recorded.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Shapes from the comparison sheet</legend>
+      <div class="row" style="margin-bottom:8px">
+        <button data-shape="16">16 &middot; current</button>
+        <button data-shape="12">12 &middot; original</button>
+        <button data-shape="8">8 &middot; chunky</button>
+      </div>
+      <button id="reset" style="width:100%">Reset everything</button>
+    </fieldset>
+
+    <fieldset style="border-bottom:none">
+      <legend>Constants</legend>
+      <pre id="out"></pre>
+      <button id="copy" style="width:100%">Copy for Parasol.jsx</button>
+    </fieldset>
+  </div>
+</div>
+
+<script>
+(function () {
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var svg = document.getElementById("parasol");
+  var canvas = document.getElementById("recCanvas");
+  var stageBg = document.getElementById("stageBg");
+  var readout = document.getElementById("readout");
+  var out = document.getElementById("out");
+  var reclamp = document.getElementById("reclamp");
+  var recText = document.getElementById("recText");
+
+  var DEFAULTS = {
+    tiltStart: 46, tilt: -1, lift: 29, scale0: 0.52, riseDur: 1.8,
+    spin0: 2.1, tau: 0.3, idle: 0.07,
+    ribs: 16, r: 107, h: 64, sag: 11.9, bulge: 1,
+    shaft: 150, knob: 6, rise: 18,
+    tasEvery: 2, tasLen: 18, tasCord: 0.45, tasHead: 2.5,
+    tasStrands: 3, tasSpread: 16, tasSwing: 42,
+    tasVary: 0.02, tasDensity: 11, tasLw: 0.9,
+    shadeAmt: 0.26, lightAz: 77, lightEl: 49, insideDark: 0.71,
+    cLit: "#1B4034", cShade: "#061711",
+    lw: 1.5, cLine: "#B08D4F", cBg: "#0C2620",
+    wordText: "PARASOL",
+    wordFont: "Didot, 'Bodoni 72', 'Playfair Display', Georgia, serif",
+    wordSize: 42, wordYStart: -132, wordYEnd: -118,
+    wordStart: 1.5, wordDur: 0.9, wordTrack: 0.00, cWord: "#f0eabb",
+    heroW: 620, heroAspect: 1.6, parasolScale: 1,
+    act2Start: 2.5, act2Dur: 1.1, act2Pad: 24, act2Fade: 0, act2Spin: -0.05,
+    recDur: 4, recSize: 800
+  };
+  var DEFAULT_ATTACH = "fringe";
+
+  // layout differs between viewports; geometry, timing, ink and fringe do not
+  var LAYOUT_KEYS = ["heroW", "heroAspect", "parasolScale",
+                     "wordSize", "wordYStart", "wordYEnd", "act2Pad"];
+
+  var DEVICE_DEFAULTS = {
+    desktop: { heroW: 620, heroAspect: 1.6,  parasolScale: 1,
+               wordSize: 42, wordYStart: -132, wordYEnd: -118, act2Pad: 24 },
+    mobile:  { heroW: 330, heroAspect: 0.46, parasolScale: 0.78,
+               wordSize: 30, wordYStart: -118, wordYEnd: -106, act2Pad: 24 }
+  };
+  var devices = {
+    desktop: Object.assign({}, DEVICE_DEFAULTS.desktop),
+    mobile:  Object.assign({}, DEVICE_DEFAULTS.mobile)
+  };
+  var device = "desktop";
+
+  var state = Object.assign({}, DEFAULTS);
+  var scrubT = 1;
+  var playing = false;
+  var recording = false;
+  var showOcc = true;
+  var showGuides = false;
+  var playStart = 0;
+  var tasAttach = DEFAULT_ATTACH;
+
+  var showWord = true;
+  var heroView = false;
+
+  function timelineLen() {
+    return Math.max(state.riseDur + 1.2,
+                    state.wordStart + state.wordDur + 0.6,
+                    state.act2Start + state.act2Dur + 0.4);
+  }
+  function smoothstep(q) { return q * q * (3 - 2 * q); }
+
+  // act two: type grows, parasol spins up and leaves. Position never moves.
+  function act2At(t) {
+    var q = (t - state.act2Start) / state.act2Dur;
+    if (q <= 0) return { q: 0, scale: 1, op: 1, spin: 0, rate: 0 };
+    q = Math.min(1, q);
+    var e = smoothstep(q);
+    var mt = wordMetrics();
+    var target = frameBox(false).w - state.act2Pad * 2;
+    var full = mt.w > 0 ? target / mt.w : 1;
+    return {
+      q: q,
+      scale: 1 + (full - 1) * e,
+      op: 1 + (state.act2Fade - 1) * e,
+      // rate ramps linearly to act2Spin, so the angle is its integral
+      spin: state.act2Spin * Math.PI * 2 * state.act2Dur * (q * q / 2),
+      rate: state.act2Spin * Math.PI * 2 * q
+    };
+  }
+  function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+  // opacity and Y only, both on one ease-out. Tracking is fixed.
+  function wordAt(t) {
+    if (!showWord) return null;
+    var q = (t - state.wordStart) / state.wordDur;
+    if (q <= 0) return { on: false };
+    var e = easeOutCubic(Math.min(1, q));
+    return {
+      on: true,
+      opacity: e,
+      track: state.wordTrack,
+      y: state.wordYStart + (state.wordYEnd - state.wordYStart) * e
+    };
+  }
+
+  // ---- colour ----
+  function toRGB(h) {
+    var n = parseInt(h.slice(1), 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function toHex(c) {
+    return "#" + c.map(function (v) {
+      return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
+    }).join("");
+  }
+  function mix(a, b, t) {
+    var A = toRGB(a), B = toRGB(b);
+    return toHex([0, 1, 2].map(function (i) { return A[i] + (B[i] - A[i]) * t; }));
+  }
+
+  // the cone's outward normal at azimuth m, lit and tested for which face we see
+  function shadeFor(m, sinT, cosT) {
+    if (state.shadeAmt <= 0) return { fill: state.cBg, inside: false };
+
+    var nx = state.h * Math.cos(m), ny = state.r, nz = state.h * Math.sin(m);
+    var len = Math.hypot(nx, ny, nz) || 1;
+    nx /= len; ny /= len; nz /= len;
+
+    // toward the camera, from the same projection the geometry uses
+    var facing = ny * sinT + nz * cosT;
+    var inside = facing < 0;
+
+    var la = state.lightAz * Math.PI / 180, le = state.lightEl * Math.PI / 180;
+    var lx = Math.cos(le) * Math.sin(la), ly = Math.sin(le), lz = Math.cos(le) * Math.cos(la);
+    var lam = nx * lx + ny * ly + nz * lz;
+    if (inside) {
+      // fabric, not metal: most of what lights the underside came through it
+      lam = Math.max(0, -lam) * 0.4 + Math.max(0, lam) * 0.55;
+    }
+    lam = Math.max(0, Math.min(1, lam));
+
+    var base = mix(state.cShade, state.cLit, lam);
+    if (inside) base = mix(base, state.cShade, state.insideDark);
+    return { fill: mix(state.cBg, base, state.shadeAmt), inside: inside };
+  }
+
+  // seeded on the rib index, never on the spin angle, so the variation
+  // travels with its rib instead of flickering every frame
+  function rnd(n) {
+    var x = Math.sin(n * 12.9898 + 4.1414) * 43758.5453;
+    return x - Math.floor(x);
+  }
+  function vary(seed, amount) {
+    return 1 + (rnd(seed) * 2 - 1) * amount;
+  }
+
+  // splay is proportional to how fast it is turning right now
+  function swingFor(rateRad) {
+    if (!state.spin0) return 0;
+    var revs = Math.abs(rateRad || 0) / (Math.PI * 2);
+    var norm = Math.max(0, Math.min(1, revs / state.spin0));
+    return state.tasSwing * Math.PI / 180 * norm;
+  }
+
+  // y, scale and tilt all ride one eased progress value
+  function motionAt(t) {
+    var p = easeOutCubic(Math.max(0, Math.min(1, t / state.riseDur)));
+    var idleRad = state.idle * Math.PI * 2;
+    var startRad = state.spin0 * Math.PI * 2;
+    var spin = idleRad * t + (startRad - idleRad) * state.tau * (1 - Math.exp(-t / state.tau));
+    var rate = idleRad + (startRad - idleRad) * Math.exp(-t / state.tau);
+    return {
+      p: p,
+      y: state.lift * (1 - p),
+      scale: state.scale0 + (1 - state.scale0) * p,
+      tilt: state.tiltStart + (state.tilt - state.tiltStart) * p,
+      spin: spin,
+      rate: rate
+    };
+  }
+
+  // one open path: cord, optional head, then a fan of strands
+  function tasselD(px, py, dx, dy, seed) {
+    var v = state.tasVary;
+    var L = state.tasLen * vary(seed, v * 0.45);
+    var Lc = L * state.tasCord;
+    var Ls = L * (1 - state.tasCord);
+
+    // rotate the hang direction a little, per tassel
+    var jit = (rnd(seed + 71) * 2 - 1) * v * 0.22;
+    var cs = Math.cos(jit), sn = Math.sin(jit);
+    var jx = dx * cs - dy * sn, jy = dx * sn + dy * cs;
+
+    var hx = px + jx * Lc, hy = py + jy * Lc;
+    var d = "M " + px.toFixed(2) + " " + py.toFixed(2) +
+            " L " + hx.toFixed(2) + " " + hy.toFixed(2);
+
+    var hr = state.tasHead;
+    if (hr > 0) {
+      d += " M " + (hx - hr).toFixed(2) + " " + hy.toFixed(2) +
+           " a " + hr + " " + hr + " 0 1 0 " + (hr * 2) + " 0" +
+           " a " + hr + " " + hr + " 0 1 0 " + (-hr * 2) + " 0";
+    }
+
+    var n = state.tasStrands;
+    var spread = state.tasSpread * Math.PI / 180 * vary(seed + 13, v * 0.4);
+    var base = Math.atan2(jy, jx);
+    var mag = Math.hypot(jx, jy) || 1;
+    for (var s = 0; s < n; s++) {
+      var f = n === 1 ? 0 : (s / (n - 1)) * 2 - 1;
+      var sl = Ls * vary(seed * 31 + s, v * 0.3);
+      var ang = base + f * spread;
+      d += " M " + hx.toFixed(2) + " " + hy.toFixed(2) +
+           " L " + (hx + Math.cos(ang) * sl * mag).toFixed(2) + " " +
+                   (hy + Math.sin(ang) * sl * mag).toFixed(2);
+    }
+    return d;
+  }
+
+  // fringe: short strands sampled along a gore's scallop curve
+  function fringeD(p, a, step, sinT, cosT, sw, i) {
+    var per = Math.round(state.tasDensity);
+    var v = state.tasVary;
+    var d = "";
+    for (var j = 0; j < per; j++) {
+      var t = (j + 0.5) / per;
+      var u = 1 - t;
+      var bx = u * u * p.x0 + 2 * u * t * p.cx + t * t * p.x2;
+      var by = u * u * p.y0 + 2 * u * t * p.cy + t * t * p.y2;
+
+      var seed = i * 97 + j;
+      var ang = a + t * step;
+      var swj = sw * vary(seed + 5, v * 0.55);
+      var ox = Math.cos(ang), oy = Math.sin(ang) * sinT;
+      var dx = ox * Math.sin(swj);
+      var dy = cosT * Math.cos(swj) + oy * Math.sin(swj);
+
+      var jit = (rnd(seed + 41) * 2 - 1) * v * 0.26;
+      var cs = Math.cos(jit), sn = Math.sin(jit);
+      var rx = dx * cs - dy * sn, ry = dx * sn + dy * cs;
+
+      var L = state.tasLen * vary(seed, v * 0.5);
+      d += (d ? " " : "") +
+           "M " + bx.toFixed(2) + " " + by.toFixed(2) +
+           " L " + (bx + rx * L).toFixed(2) + " " + (by + ry * L).toFixed(2);
+    }
+    return d;
+  }
+
+  function build(tiltDeg, spin, swRad) {
+    var TILT = tiltDeg * Math.PI / 180;
+    var sinT = Math.sin(TILT), cosT = Math.cos(TILT);
+    var R = state.r, H = state.h, N = state.ribs;
+    var apexY = -H * cosT;
+    var step = (Math.PI * 2) / N;
+    var panels = [];
+    var items = [];
+
+    for (var i = 0; i < N; i++) {
+      var a = spin + i * step, b = a + step, m = a + step / 2;
+      var x0 = R * Math.cos(a), y0 = R * Math.sin(a) * sinT;
+      var x2 = R * Math.cos(b), y2 = R * Math.sin(b) * sinT;
+      var sx = R * state.bulge * Math.cos(m);
+      var sy = R * state.bulge * Math.sin(m) * sinT + state.sag * cosT;
+      var p = {
+        x0: x0, y0: y0, x2: x2, y2: y2,
+        cx: 2 * sx - (x0 + x2) / 2,
+        cy: 2 * sy - (y0 + y2) / 2,
+        sx: sx, sy: sy,
+        depth: Math.sin(m)
+      };
+      panels.push(p);
+      var sh = shadeFor(m, sinT, cosT);
+      items.push({ d: pathD(p, apexY), fill: sh.fill, depth: p.depth, w: state.lw });
+
+      // tassels join the same sort, so far ones end up behind the canopy
+      if (tasAttach === "fringe" && state.tasLen > 0) {
+        items.push({
+          d: fringeD(p, a, step, sinT, cosT, swRad || 0, i),
+          fill: null,
+          depth: p.depth + 0.0001,
+          w: state.tasLw
+        });
+      } else if (tasAttach === "tip" || tasAttach === "sag") {
+        if (i % Math.round(state.tasEvery) === 0 && state.tasLen > 0) {
+          var ang = tasAttach === "tip" ? a : m;
+          var ax = tasAttach === "tip" ? x0 : sx;
+          var ay = tasAttach === "tip" ? y0 : sy;
+          // gravity and the outward radial, both projected, then blended by swing
+          var ox = Math.cos(ang), oy = Math.sin(ang) * sinT;
+          var sw = (swRad || 0) * vary(i + 3, state.tasVary * 0.5);
+          var dx = ox * Math.sin(sw);
+          var dy = cosT * Math.cos(sw) + oy * Math.sin(sw);
+          items.push({
+            d: tasselD(ax, ay, dx, dy, i),
+            fill: null,
+            depth: Math.sin(ang) + 0.0001,  // ties break in front of its own gore
+            w: state.tasLw
+          });
+        }
+      }
+    }
+
+    panels.sort(function (p, q) { return p.depth - q.depth; });
+    items.sort(function (p, q) { return p.depth - q.depth; });
+
+    var knobY = apexY - state.rise;
+    var knobCY = knobY - state.knob;
+
+    if (tasAttach === "finial" && state.tasLen > 0) {
+      items.push({
+        d: tasselD(state.knob, knobCY, 0, cosT, 7),
+        fill: null,
+        depth: 2,
+        w: state.tasLw
+      });
+    }
+
+    return {
+      apexY: apexY, panels: panels, items: items, sinT: sinT, cosT: cosT,
+      knobY: knobY, knobCY: knobCY,
+      shaftEnd: apexY + H * cosT + state.shaft
+    };
+  }
+
+  // real glyph extent, so the frame can be sized to the type rather than guessed
+  var measureCtx = document.createElement("canvas").getContext("2d");
+  var mCache = {};
+  function wordMetrics() {
+    var key = state.wordText + "|" + state.wordFont + "|" + state.wordSize + "|" + state.wordTrack;
+    if (mCache[key]) return mCache[key];
+
+    measureCtx.font = state.wordSize + "px " + state.wordFont;
+    var chars = String(state.wordText).split("");
+    var ls = state.wordTrack * state.wordSize;
+    var w = 0;
+    var asc = state.wordSize * 1.05, desc = state.wordSize * 0.28;
+    for (var i = 0; i < chars.length; i++) {
+      var m = measureCtx.measureText(chars[i]);
+      w += m.width;
+      if (m.actualBoundingBoxAscent) asc = Math.max(asc, m.actualBoundingBoxAscent);
+      if (m.actualBoundingBoxDescent) desc = Math.max(desc, m.actualBoundingBoxDescent);
+    }
+    w += ls * Math.max(0, chars.length - 1);
+
+    var r = { w: w, asc: asc, desc: desc };
+    mCache[key] = r;
+    return r;
+  }
+
+  // frame fixed to the resting shape plus room for the lift, so the parasol
+  // moves inside the box instead of the box chasing it
+  var frozen = null;   // {withLift, noLift} once the frame is locked
+
+  function frameBox(includeLift) {
+    if (frozen) return includeLift ? frozen.withLift : frozen.noLift;
+    if (heroView) return heroBox(includeLift);
+    return computeBox(includeLift);
+  }
+
+  // the viewport the hero will actually sit in, centred on the tight composition
+  function heroBox(includeLift) {
+    var t = computeBox(includeLift);
+    var w = state.heroW, h = w / state.heroAspect;
+    return { x: -w / 2, y: (t.y + t.h / 2) - h / 2, w: w, h: h };
+  }
+
+  function computeBox(includeLift) {
+    var g = build(state.tilt, 0);
+    var PAD = 26;
+    var ps = state.parasolScale;
+    var span = Math.max(state.r * Math.max(state.bulge, 1) * ps + PAD, 90);
+    var top = (g.knobCY - state.knob) * ps - PAD;
+    var hang = (state.r * Math.sin(state.tilt * Math.PI / 180) +
+                state.sag + (tasAttach === "none" ? 0 : state.tasLen * 1.5)) * ps;
+    var bot = Math.max(g.shaftEnd * ps, hang);
+
+    if (showWord && state.wordText) {
+      var mt = wordMetrics();
+      var base = g.shaftEnd * ps + state.wordSize;
+      // the baseline travels between the two points, so cover both
+      var hi = base + Math.min(state.wordYStart, state.wordYEnd);
+      var lo = base + Math.max(state.wordYStart, state.wordYEnd);
+      span = Math.max(span, mt.w / 2 + PAD);
+      top = Math.min(top, hi - mt.asc - PAD);
+      bot = Math.max(bot, lo + mt.desc);
+    }
+    bot += PAD + (includeLift ? state.lift * ps : 0);
+    var vw = span * 2, vh = bot - top;
+    var pad = Math.max(0, (vw - vh) / 2);
+    return { x: -span, y: top - pad, w: vw, h: vh + pad * 2 };
+  }
+
+  // ---- svg ----
+  var gRoot = document.createElementNS(SVGNS, "g");
+  var gShaft = document.createElementNS(SVGNS, "g");
+  var gGores = document.createElementNS(SVGNS, "g");
+  var gGuide = document.createElementNS(SVGNS, "g");
+  var gWord = document.createElementNS(SVGNS, "g");
+  var wordEl = document.createElementNS(SVGNS, "text");
+  wordEl.setAttribute("text-anchor", "middle");
+  gWord.appendChild(wordEl);
+  gRoot.appendChild(gShaft); gRoot.appendChild(gGores);
+  svg.appendChild(gRoot); svg.appendChild(gWord); svg.appendChild(gGuide);
+
+  function mk(tag, cls) {
+    var n = document.createElementNS(SVGNS, tag);
+    if (cls) n.setAttribute("class", cls);
+    return n;
+  }
+  var shaftLine = mk("line", "ink"), knobStem = mk("line", "ink"), knobCircle = mk("circle", "ink");
+  gShaft.appendChild(shaftLine); gShaft.appendChild(knobStem); gShaft.appendChild(knobCircle);
+
+  var pool = [];
+  function ensurePool(n) {
+    while (pool.length < n) { var p = mk("path", "gore"); gGores.appendChild(p); pool.push(p); }
+    for (var i = 0; i < pool.length; i++) pool[i].style.display = i < n ? "" : "none";
+  }
+
+  function pathD(p, apexY) {
+    return "M 0 " + apexY.toFixed(2) +
+           " L " + p.x0.toFixed(2) + " " + p.y0.toFixed(2) +
+           " Q " + p.cx.toFixed(2) + " " + p.cy.toFixed(2) +
+           " " + p.x2.toFixed(2) + " " + p.y2.toFixed(2) + " Z";
+  }
+
+  function renderSVG() {
+    var t = scrubT * timelineLen();
+    var m = motionAt(t);
+    var a2 = act2At(t);
+    var g = build(m.tilt, m.spin + a2.spin, swingFor(m.rate + a2.rate));
+    var box = frameBox(true);
+
+    svg.setAttribute("viewBox", box.x + " " + box.y + " " + box.w + " " + box.h);
+    var xform = "scale(" + state.parasolScale.toFixed(4) + ") " +
+                "translate(0," + m.y.toFixed(2) + ") scale(" + m.scale.toFixed(4) + ")";
+    gRoot.setAttribute("transform", xform);
+    // opacity on the group, never the paths: the gore fills are the occlusion
+    gRoot.setAttribute("opacity", a2.op);
+
+    ensurePool(g.items.length);
+    for (var i = 0; i < g.items.length; i++) {
+      var el = pool[i];
+      el.setAttribute("d", g.items[i].d);
+      el.setAttribute("fill", (g.items[i].fill && showOcc) ? g.items[i].fill : "none");
+      el.setAttribute("stroke", state.cLine);
+      el.setAttribute("stroke-width", g.items[i].w);
+      el.setAttribute("vector-effect", "non-scaling-stroke");
+    }
+
+    [shaftLine, knobStem, knobCircle].forEach(function (n) {
+      n.setAttribute("stroke", state.cLine);
+      n.setAttribute("stroke-width", state.lw);
+      n.setAttribute("vector-effect", "non-scaling-stroke");
+    });
+    shaftLine.setAttribute("x1", 0); shaftLine.setAttribute("y1", g.apexY);
+    shaftLine.setAttribute("x2", 0); shaftLine.setAttribute("y2", g.shaftEnd);
+    knobStem.setAttribute("x1", 0); knobStem.setAttribute("y1", g.knobY);
+    knobStem.setAttribute("x2", 0); knobStem.setAttribute("y2", g.apexY);
+    knobCircle.setAttribute("cx", 0);
+    knobCircle.setAttribute("cy", g.knobCY);
+    knobCircle.setAttribute("r", state.knob);
+    knobCircle.setAttribute("fill", "none");
+
+    gGuide.textContent = "";
+    if (showGuides) {
+      var wrap = mk("g");
+      wrap.setAttribute("transform", xform);
+      var ell = mk("ellipse", "guide");
+      ell.setAttribute("cx", 0); ell.setAttribute("cy", 0);
+      ell.setAttribute("rx", state.r);
+      ell.setAttribute("ry", Math.max(0.01, state.r * g.sinT));
+      wrap.appendChild(ell);
+      [-state.r, state.r].forEach(function (x) {
+        var l = mk("line", "guide");
+        l.setAttribute("x1", x); l.setAttribute("y1", g.apexY - 14);
+        l.setAttribute("x2", x); l.setAttribute("y2", state.r * g.sinT + 20);
+        wrap.appendChild(l);
+      });
+      var ap = mk("circle", "guide-dot");
+      ap.setAttribute("cx", 0); ap.setAttribute("cy", g.apexY); ap.setAttribute("r", 2.5);
+      wrap.appendChild(ap);
+      g.panels.forEach(function (p) {
+        var d = mk("circle", "guide-dot");
+        d.setAttribute("cx", p.sx); d.setAttribute("cy", p.sy); d.setAttribute("r", 2);
+        wrap.appendChild(d);
+      });
+      gGuide.appendChild(wrap);
+    }
+
+    var w = wordAt(t);
+    if (w && w.on) {
+      var ls = w.track * state.wordSize;
+      var wBase = g.shaftEnd * state.parasolScale + state.wordSize + w.y;
+      var wMid = wBase - wordMetrics().asc / 2;   // optical centre, not the baseline
+      gWord.setAttribute("transform",
+        "translate(0," + (wMid * (1 - a2.scale)).toFixed(3) + ") scale(" + a2.scale.toFixed(4) + ")");
+      wordEl.setAttribute("x", ls / 2);        // letter-spacing trails the last glyph, so recentre
+      wordEl.setAttribute("y", wBase);
+      wordEl.setAttribute("font-family", state.wordFont);
+      wordEl.setAttribute("font-size", state.wordSize);
+      wordEl.setAttribute("letter-spacing", ls);
+      wordEl.setAttribute("fill", state.cWord);
+      wordEl.setAttribute("opacity", w.opacity);
+      wordEl.textContent = state.wordText;
+    } else {
+      wordEl.textContent = "";
+    }
+
+    stageBg.style.background = state.cBg;
+    applyScreen(box);
+    readout.textContent =
+      "t " + t.toFixed(2) + "s   tilt " + m.tilt.toFixed(1) + "\u00B0   y " + m.y.toFixed(0) +
+      "   scale " + m.scale.toFixed(2) + "   ribs " + state.ribs;
+    var sl = document.getElementById("v_scrub");
+    if (sl) sl.textContent = t.toFixed(2) + "s";
+    writeOut();
+  }
+
+  // the screen matches the frame's aspect exactly, so the SVG fills it with
+  // no letterboxing and you are looking at the real crop
+  function applyScreen(box) {
+    document.getElementById("screen")
+      .style.setProperty("--ar", (box.w / box.h).toFixed(4));
+  }
+
+  // ---- canvas, recording only ----
+  function renderCanvas(ctx, t, mode, W, Hpx, transparent) {
+    var m = (mode === "idle")
+      ? { y: 0, scale: 1, tilt: state.tilt, spin: state.idle * Math.PI * 2 * t,
+          rate: state.idle * Math.PI * 2 }
+      : motionAt(t);
+    var a2 = (mode === "idle") ? { scale: 1, op: 1, spin: 0, rate: 0 } : act2At(t);
+    var g = build(m.tilt, m.spin + a2.spin, swingFor(m.rate + a2.rate));
+    var box = frameBox(mode !== "idle");
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, W, Hpx);
+    if (!transparent) { ctx.fillStyle = state.cBg; ctx.fillRect(0, 0, W, Hpx); }
+
+    var s = Math.min(W / box.w, Hpx / box.h);
+
+    function placeWorld(c) {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      c.translate(W / 2, Hpx / 2);
+      c.scale(s, s);
+      c.translate(-(box.x + box.w / 2), -(box.y + box.h / 2));
+    }
+
+    function drawParasol(c, groupAlpha) {
+      placeWorld(c);
+      c.scale(state.parasolScale, state.parasolScale);
+      c.translate(0, m.y);
+      c.scale(m.scale, m.scale);
+
+      var unit = 1 / (s * m.scale * state.parasolScale);   // matches non-scaling-stroke
+      c.strokeStyle = state.cLine;
+      c.lineJoin = "round";
+      c.lineCap = "round";
+      c.lineWidth = state.lw * unit;
+
+      c.beginPath();
+      c.moveTo(0, g.apexY); c.lineTo(0, g.shaftEnd);
+      c.moveTo(0, g.knobY); c.lineTo(0, g.apexY);
+      c.stroke();
+      if (state.knob > 0) {
+        c.beginPath();
+        c.arc(0, g.knobCY, state.knob, 0, Math.PI * 2);
+        c.stroke();
+      }
+
+      for (var i = 0; i < g.items.length; i++) {
+        var item = g.items[i];
+        var p2 = new Path2D(item.d);
+        c.lineWidth = (item.w || state.lw) * unit;
+        if (item.fill && showOcc) {
+          if (transparent && !groupAlpha && item.fill === state.cBg) {
+            c.save();
+            c.globalCompositeOperation = "destination-out";
+            c.fillStyle = "#000";
+            c.fill(p2);
+            c.restore();
+          } else {
+            c.fillStyle = item.fill;
+            c.fill(p2);
+          }
+        }
+        c.stroke(p2);
+      }
+    }
+
+    if (a2.op > 0.999) {
+      drawParasol(ctx, false);
+    } else if (a2.op > 0.001) {
+      // composite the whole parasol at once, or the gore fills go translucent
+      // and the far ribs show through exactly as it exits
+      var off = offCanvas(W, Hpx);
+      drawParasol(off.ctx, true);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.globalAlpha = a2.op;
+      ctx.drawImage(off.el, 0, 0);
+      ctx.globalAlpha = 1;
+    }
+
+    // wordmark sits outside the parasol's translate/scale
+    var w = (mode === "idle") ? null : wordAt(t);
+    if (w && w.on && state.wordText) {
+      placeWorld(ctx);
+
+      var wBase = g.shaftEnd * state.parasolScale + state.wordSize + w.y;
+      var wMid = wBase - wordMetrics().asc / 2;
+      ctx.translate(0, wMid * (1 - a2.scale));
+      ctx.scale(a2.scale, a2.scale);
+
+      ctx.font = state.wordSize + "px " + state.wordFont;
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = state.cWord;
+      ctx.globalAlpha = w.opacity;
+
+      var chars = state.wordText.split("");
+      var ls = w.track * state.wordSize;
+      var widths = chars.map(function (c) { return ctx.measureText(c).width; });
+      var total = widths.reduce(function (a, b) { return a + b; }, 0) + ls * (chars.length - 1);
+      var pen = -total / 2;
+      for (var k = 0; k < chars.length; k++) {
+        ctx.fillText(chars[k], pen, wBase);
+        pen += widths[k] + ls;
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  var _off = null;
+  function offCanvas(w, h) {
+    if (!_off) _off = { el: document.createElement("canvas") };
+    if (_off.el.width !== w || _off.el.height !== h) {
+      _off.el.width = w; _off.el.height = h;
+      _off.ctx = _off.el.getContext("2d");
+    }
+    _off.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    _off.ctx.clearRect(0, 0, w, h);
+    return _off;
+  }
+
+  function pickMime(wantAlpha) {
+    var list = wantAlpha
+      ? ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"]
+      : ["video/mp4;codecs=avc1", "video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"];
+    for (var i = 0; i < list.length; i++) {
+      if (window.MediaRecorder && MediaRecorder.isTypeSupported(list[i])) return list[i];
+    }
+    return null;
+  }
+
+  function record() {
+    if (recording) return;
+    var btn = document.getElementById("rec");
+    var hint = document.getElementById("recHint");
+
+    if (!window.MediaRecorder || !canvas.captureStream) {
+      hint.className = "hint warn";
+      hint.textContent = "This browser has no MediaRecorder. Chrome handles it best.";
+      return;
+    }
+
+    var transparent = document.getElementById("alpha").checked;
+    var mime = pickMime(transparent);
+    if (!mime) {
+      hint.className = "hint warn";
+      hint.textContent = "No supported video encoder in this browser.";
+      return;
+    }
+
+    var mode = document.getElementById("recMode").value;
+    var dur = state.recDur;
+    if (mode === "idle" && state.idle > 0) {
+      var turns = Math.max(1, Math.round(dur * state.idle));
+      dur = turns / state.idle;
+    }
+
+    var box = frameBox(mode !== "idle");
+    var W = Math.round(state.recSize); W -= W % 2;
+    var Hpx = Math.round(W * box.h / box.w); Hpx = Math.max(2, Hpx - (Hpx % 2));
+    canvas.width = W; canvas.height = Hpx;
+    var ctx = canvas.getContext("2d", { alpha: true });
+
+    var stream = canvas.captureStream(0);
+    var track = stream.getVideoTracks()[0];
+    var manual = track && typeof track.requestFrame === "function";
+    if (!manual) { stream = canvas.captureStream(60); }
+
+    var chunks = [];
+    var rec;
+    try {
+      rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12000000 });
+    } catch (err) {
+      hint.className = "hint warn";
+      hint.textContent = "Could not start the recorder: " + err.message;
+      return;
+    }
+
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = function () {
+      var ext = mime.indexOf("mp4") > -1 ? "mp4" : "webm";
+      var blob = new Blob(chunks, { type: mime });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "parasol-" + mode + "-" + state.ribs + "rib-" +
+                   Math.round(state.tiltStart) + "to" + Math.round(state.tilt) + "deg." + ext;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+
+      recording = false;
+      reclamp.classList.remove("on");
+      btn.disabled = false;
+      btn.textContent = "Record clip";
+      hint.className = "hint";
+      hint.textContent = "Saved " + dur.toFixed(2) + "s at " + W + " \u00D7 " + Hpx + ", " + ext + ".";
+      renderSVG();
+    };
+
+    recording = true;
+    playing = false;
+    document.getElementById("playRise").classList.remove("on");
+    document.getElementById("playRise").textContent = "Play rise";
+    btn.disabled = true;
+    btn.textContent = "Recording\u2026";
+    reclamp.classList.add("on");
+    recText.textContent = "REC";
+    rec.start();
+
+    var t0 = performance.now();
+    function step(now) {
+      var t = (now - t0) / 1000;
+      var done = t >= dur;
+      var tt = done ? dur : t;
+      renderCanvas(ctx, tt, mode, W, Hpx, transparent);
+      if (manual) track.requestFrame();
+      if (mode === "rise") {
+        scrubT = Math.min(1, tt / timelineLen());
+        document.getElementById("scrub").value = scrubT;
+        renderSVG();
+      }
+      if (done) { rec.stop(); return; }
+      recText.textContent = "REC  " + t.toFixed(1) + " / " + dur.toFixed(1) + "s";
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  // ---- labels ----
+  var fmt = {
+    tiltStart: function (v) { return v.toFixed(1) + "\u00B0"; },
+    tilt:      function (v) { return v.toFixed(1) + "\u00B0"; },
+    lift:      function (v) { return v.toFixed(0) + " u"; },
+    scale0:    function (v) { return v.toFixed(2) + "\u00D7"; },
+    riseDur:   function (v) { return v.toFixed(1) + "s"; },
+    spin0:     function (v) { return v.toFixed(1) + " r/s"; },
+    tau:       function (v) { return v.toFixed(2) + "s"; },
+    ribs:      function (v) { return v.toFixed(0); },
+    r:         function (v) { return v.toFixed(0); },
+    h:         function (v) { return v.toFixed(0); },
+    sag:       function (v) { return v.toFixed(1); },
+    bulge:     function (v) { return v.toFixed(2); },
+    shaft:     function (v) { return v.toFixed(0); },
+    knob:      function (v) { return v.toFixed(1); },
+    rise:       function (v) { return v.toFixed(0); },
+    tasEvery:   function (v) { return v === 1 ? "every rib" : "every " + v.toFixed(0) + "th"; },
+    tasLen:     function (v) { return v.toFixed(0); },
+    tasCord:    function (v) { return Math.round(v * 100) + "% cord"; },
+    tasHead:    function (v) { return v.toFixed(2); },
+    tasStrands: function (v) { return v.toFixed(0); },
+    tasSpread:  function (v) { return v.toFixed(0) + "\u00B0"; },
+    tasSwing:   function (v) { return v.toFixed(0) + "\u00B0"; },
+    tasVary:    function (v) { return v === 0 ? "uniform" : Math.round(v * 100) + "%"; },
+    tasDensity: function (v) { return v.toFixed(0) + " / gore"; },
+    tasLw:      function (v) { return v.toFixed(2) + "px"; },
+    shadeAmt:   function (v) { return v === 0 ? "flat" : Math.round(v * 100) + "%"; },
+    lightAz:    function (v) { return v.toFixed(0) + "\u00B0"; },
+    lightEl:    function (v) { return v.toFixed(0) + "\u00B0"; },
+    insideDark: function (v) { return Math.round(v * 100) + "%"; },
+    lw:        function (v) { return v.toFixed(1) + "px"; },
+    recDur:    function (v) { return v.toFixed(1) + "s"; },
+    recSize:   function (v) { return v.toFixed(0) + "px"; },
+    wordSize:   function (v) { return v.toFixed(0); },
+    wordYStart: function (v) {
+      var d = state.wordYEnd - v;
+      return v.toFixed(0) + (d ? "  (" + (d > 0 ? "\u2193" : "\u2191") + Math.abs(d) + ")" : "");
+    },
+    wordYEnd:   function (v) { return v.toFixed(0); },
+    wordStart:  function (v) { return v.toFixed(2) + "s"; },
+    wordDur:    function (v) { return v.toFixed(2) + "s"; },
+    wordTrack:  function (v) { return v.toFixed(2) + "em"; },
+    parasolScale: function (v) { return v.toFixed(2) + "\u00D7"; },
+    heroW:      function (v) { return v.toFixed(0); },
+    heroAspect: function (v) { return v.toFixed(2) + " : 1"; },
+    act2Start:  function (v) { return v.toFixed(2) + "s"; },
+    act2Dur:    function (v) { return v.toFixed(2) + "s"; },
+    act2Pad:    function (v) {
+      var mt = wordMetrics();
+      var target = frameBox(false).w - v * 2;
+      var sc = mt.w > 0 ? target / mt.w : 1;
+      return v.toFixed(0) + (v < 0 ? " past edge" : " each side") + " \u00b7 " + sc.toFixed(2) + "\u00d7";
+    },
+    act2Fade:   function (v) { return v === 0 ? "gone" : Math.round(v * 100) + "%"; },
+    act2Spin:   function (v) {
+      var turns = v * state.act2Dur / 2;   // rate ramps linearly, so turns is its integral
+      return v.toFixed(2) + " r/s \u00B7 " + turns.toFixed(2) + " turns";
+    }
+  };
+
+  function syncLabels() {
+    Object.keys(fmt).forEach(function (k) {
+      var lab = document.getElementById("v_" + k);
+      if (lab) lab.textContent = fmt[k](state[k]);
+    });
+
+    var bh = document.getElementById("bulgeHint"), bv = document.getElementById("v_bulge");
+    if (state.bulge > 1.001) {
+      bh.className = "hint warn";
+      bh.textContent = "Above 1.0 the sag point reaches past the silhouette at 3 and 9 o'clock and the far panel splits into a thin spike. Turn on Construction to watch it happen.";
+      bv.className = "val warn";
+    } else {
+      bh.className = "hint";
+      bh.textContent = "1.0 keeps every sag point on the rim circle. That is why the shipped value sits exactly there.";
+      bv.className = "val";
+    }
+
+    var lh = document.getElementById("lockHint");
+    if (!frozen) {
+      lh.className = "hint";
+      lh.textContent = "The frame is sized to fit whatever is in it, so moving the wordmark resizes it and the parasol shifts with it. Lock the frame to pin it and move the wordmark on its own.";
+    } else {
+      var fb = frozen.withLift, out = [];
+      if (showWord && state.wordText) {
+        var mt = wordMetrics();
+        var b0 = build(state.tilt, 0).shaftEnd * state.parasolScale + state.wordSize;
+        var hi = b0 + Math.min(state.wordYStart, state.wordYEnd) - mt.asc;
+        var lo = b0 + Math.max(state.wordYStart, state.wordYEnd) + mt.desc;
+        if (mt.w / 2 > fb.x + fb.w) out.push("sides");
+        if (hi < fb.y) out.push("top");
+        if (lo > fb.y + fb.h) out.push("bottom");
+      }
+      if (out.length) {
+        lh.className = "hint warn";
+        lh.textContent = "Frame locked at " + Math.round(fb.w) + " \u00D7 " + Math.round(fb.h) +
+          ". The wordmark now runs past the " + out.join(" and ") + " and will be cut off. Unlock to refit.";
+      } else {
+        lh.className = "hint";
+        lh.textContent = "Frame locked at " + Math.round(fb.w) + " \u00D7 " + Math.round(fb.h) +
+          ". The parasol holds still while you move the wordmark.";
+      }
+    }
+
+    var dh = document.getElementById("devHint");
+    var hbx = heroBox(false);
+    var mtD = wordMetrics();
+    dh.className = "hint";
+    dh.textContent = device === "desktop"
+      ? "Desktop \u2014 " + Math.round(hbx.w) + " \u00D7 " + Math.round(hbx.h) +
+        ", parasol spans " + Math.round(state.r * 2 * state.parasolScale) + " (" +
+        Math.round(state.r * 2 * state.parasolScale / hbx.w * 100) + "% of width). " +
+        "Geometry, timing, ink and fringe are shared; the seven knobs below are per view."
+      : "Mobile \u2014 " + Math.round(hbx.w) + " \u00D7 " + Math.round(hbx.h) +
+        ", parasol spans " + Math.round(state.r * 2 * state.parasolScale) + " (" +
+        Math.round(state.r * 2 * state.parasolScale / hbx.w * 100) + "% of width). " +
+        "Portrait leaves far less width, so the wordmark and parasol both want to be smaller.";
+
+    var sd = document.getElementById("stageDims");
+    if (sd) {
+      sd.textContent = heroView
+        ? Math.round(hbx.w) + " \u00D7 " + Math.round(hbx.h)
+        : "tight frame";
+    }
+
+    var ah = document.getElementById("act2Hint");
+    var a2end = state.act2Start + state.act2Dur;
+    var mtA = wordMetrics();
+    var vw = heroView ? heroBox(false).w : computeBox(false).w;
+    var endScale = mtA.w > 0 ? (vw - state.act2Pad * 2) / mtA.w : 1;
+    if (!heroView) {
+      ah.className = "hint warn";
+      ah.textContent = "Turn on Hero frame to judge this \u2014 the tight frame hugs the parasol, so a grown wordmark just runs off the edges.";
+    } else if (state.act2Start < state.wordStart + state.wordDur) {
+      ah.className = "hint warn";
+      ah.textContent = "Act two starts at " + state.act2Start.toFixed(2) +
+        "s, before the wordmark has finished arriving at " + (state.wordStart + state.wordDur).toFixed(2) +
+        "s. It will start growing while still fading in.";
+    } else if (Math.abs(state.act2Spin) > 1.9) {
+      ah.className = "hint warn";
+      ah.textContent = "Grows " + endScale.toFixed(2) + "\u00D7, ending at " + a2end.toFixed(2) +
+        "s. Exit spin past about 1.9 r/s aliases at 16 ribs and 60fps \u2014 it will look like it is turning the other way.";
+    } else {
+      ah.className = "hint";
+      ah.textContent = "Grows " + endScale.toFixed(2) + "\u00D7 to " + Math.round(vw - state.act2Pad * 2) +
+        " wide in a " + Math.round(vw) + " viewport, ending at " + a2end.toFixed(2) +
+        "s. Position is untouched \u2014 it scales about its own centre.";
+    }
+
+    var wh = document.getElementById("wordHint");
+    var ends = state.wordStart + state.wordDur;
+
+    // grey out the knobs that have no effect at the current scrub position
+    var now = scrubT * timelineLen();
+    var midEntry = showWord && now > state.wordStart && now < ends;
+    ["wordStart", "wordDur", "wordYStart"].forEach(function (k) {
+      var lab = document.getElementById("v_" + k);
+      if (lab) lab.style.opacity = midEntry ? "1" : "0.35";
+    });
+
+    if (!showWord) {
+      wh.className = "hint";
+      wh.textContent = "Hidden. The frame shrinks to the parasol alone.";
+    } else if (!midEntry) {
+      wh.className = "hint warn";
+      wh.textContent = "The scrub is at " + now.toFixed(2) + "s, outside the entry (" +
+        state.wordStart.toFixed(2) + "\u2013" + ends.toFixed(2) +
+        "s). The four dimmed knobs above only act during it \u2014 hit Preview entry to see them work.";
+    } else if (state.wordStart < state.riseDur * 0.6) {
+      wh.className = "hint warn";
+      wh.textContent = "Starting at " + state.wordStart.toFixed(2) +
+        "s puts the wordmark in while the parasol is still travelling and spinning fast. Two moving things at once tends to read as busy.";
+    } else if (state.wordStart > state.riseDur) {
+      wh.className = "hint";
+      wh.textContent = "Comes in after the parasol has settled at " + state.riseDur.toFixed(1) +
+        "s, finishing at " + ends.toFixed(2) + "s. Clean handoff, one thing at a time.";
+    } else {
+      wh.className = "hint";
+      wh.textContent = "Overlaps the last " + (state.riseDur - state.wordStart).toFixed(2) +
+        "s of the rise and finishes at " + ends.toFixed(2) + "s, so the tracking closes as the parasol slows.";
+    }
+
+    var sh = document.getElementById("shadeHint");
+    var crit = Math.atan2(state.h, state.r) * 180 / Math.PI;
+    if (state.shadeAmt <= 0) {
+      sh.className = "hint";
+      sh.textContent = "Flat: every gore fills with the background, which is the original hidden-line trick. Raise this to give the canopy form.";
+    } else if (state.tilt < 0) {
+      sh.className = "hint";
+      sh.textContent = "Below the rim you are looking up into the canopy, so most of what you see is underside. Underside darkness is doing the work here, not the light.";
+    } else if (state.tilt < crit) {
+      sh.className = "hint";
+      sh.textContent = "At this tilt the far flank faces away and is hidden behind the near one, so no underside shows. Go past " +
+        crit.toFixed(1) + "\u00B0 to see over the apex, or negative to look up into it.";
+    } else {
+      sh.className = "hint";
+      sh.textContent = "Past " + crit.toFixed(1) +
+        "\u00B0 you are looking over the apex onto the far flank, so the whole canopy top is lit as one surface.";
+    }
+
+    var th = document.getElementById("tasHint");
+    var depth = 2 * state.r * Math.sin(state.tilt * Math.PI / 180);
+    if (tasAttach === "none") {
+      th.className = "hint";
+      th.textContent = "Pick an attachment point to switch them on.";
+    } else if (tasAttach === "finial") {
+      th.className = "hint";
+      th.textContent = "One tassel off the knob, always drawn in front. Spacing and density are ignored.";
+    } else if (tasAttach === "fringe") {
+      var total = Math.round(state.tasDensity) * state.ribs;
+      if (state.tasLen > depth * 0.4) {
+        th.className = "hint warn";
+        th.textContent = total + " strands. Fringe wants to be short \u2014 past about " +
+          Math.round(depth * 0.4) + " it stops reading as a hem and the far strands cross the canopy.";
+      } else {
+        th.className = "hint";
+        th.textContent = total + " strands sampled along the scallop curves. Cord, head, strands and spacing do not apply here; length, spread and variation do.";
+      }
+    } else if (state.tasLen > depth * 0.55) {
+      th.className = "hint warn";
+      th.textContent = "Longer than about " + Math.round(depth * 0.55) +
+        " and a tassel on the far rim reaches past the front of the canopy. Sorting whole objects cannot show a tail emerging below the near gores, so it will read as cut off.";
+    } else {
+      th.className = "hint";
+      th.textContent = "The ellipse is " + Math.round(depth) +
+        " deep at this tilt, so these clear the front rim. Every tassel is depth-sorted with the gores, not layered over them.";
+    }
+
+    var rh = document.getElementById("riseHint");
+    if (state.tiltStart > state.tilt + 1) {
+      rh.textContent = "Starting steeper and flattening out reads as the parasol rising toward you \u2014 you see less of the canopy top as it comes up to eye level.";
+    } else if (state.tiltStart < state.tilt - 1) {
+      rh.textContent = "Starting flatter and opening up reads as the parasol rising away from you, or the camera craning over it.";
+    } else {
+      rh.textContent = "Both tilts equal \u2014 the angle holds while it rises. Move them apart to couple tilt to Y.";
+    }
+  }
+
+  // ---- wiring ----
+  // these only exist while the wordmark is coming in, so looking at the
+  // rest frame while dragging them shows nothing — jump to where they live
+  var ENTRY_ONLY = { wordStart: 1, wordDur: 1, wordYStart: 1 };
+  var ACT2_ONLY = { act2Start: 1, act2Dur: 1, act2Pad: 1, act2Fade: 1, act2Spin: 1 };
+
+  function previewAct2() {
+    var tt = state.act2Start + state.act2Dur * 0.75;
+    scrubT = Math.max(0, Math.min(1, tt / timelineLen()));
+    document.getElementById("scrub").value = scrubT;
+    playing = false;
+    var pr = document.getElementById("playRise");
+    pr.classList.remove("on"); pr.textContent = "Play rise";
+  }
+
+  function previewEntry() {
+    if (!showWord) return;
+    var tt = state.wordStart + state.wordDur * 0.4;
+    scrubT = Math.max(0, Math.min(1, tt / timelineLen()));
+    document.getElementById("scrub").value = scrubT;
+    playing = false;
+    var pr = document.getElementById("playRise");
+    pr.classList.remove("on"); pr.textContent = "Play rise";
+  }
+
+  Object.keys(fmt).forEach(function (k) {
+    var input = document.getElementById(k);
+    if (!input) return;
+    input.addEventListener("input", function () {
+      state[k] = parseFloat(input.value);
+      if (ENTRY_ONLY[k]) previewEntry();
+      if (ACT2_ONLY[k]) previewAct2();
+      syncLabels();
+      renderSVG();
+    });
+  });
+
+  document.getElementById("scrub").addEventListener("input", function (e) {
+    scrubT = parseFloat(e.target.value);
+    playing = false;
+    var pr = document.getElementById("playRise");
+    pr.classList.remove("on"); pr.textContent = "Play rise";
+    renderSVG();
+  });
+
+  document.getElementById("tasAttach").addEventListener("change", function (e) {
+    tasAttach = e.target.value;
+    syncLabels();
+    renderSVG();
+  });
+
+  ["wordText", "wordFont"].forEach(function (k) {
+    document.getElementById(k).addEventListener("input", function (e) {
+      state[k] = e.target.value;
+      renderSVG();
+    });
+  });
+  document.getElementById("cWord").addEventListener("input", function (e) { state.cWord = e.target.value; renderSVG(); });
+  document.getElementById("wordOn").addEventListener("click", function (e) {
+    showWord = !showWord;
+    e.target.classList.toggle("on", showWord);
+    e.target.textContent = showWord ? "Show wordmark" : "Wordmark hidden";
+    syncLabels();
+    renderSVG();
+  });
+
+  document.getElementById("tLock").addEventListener("click", function (e) {
+    if (frozen) {
+      frozen = null;
+      e.target.classList.remove("on");
+      e.target.textContent = "Lock frame";
+    } else {
+      frozen = { withLift: computeBox(true), noLift: computeBox(false) };
+      e.target.classList.add("on");
+      e.target.textContent = "Frame locked";
+    }
+    syncLabels();
+    renderSVG();
+  });
+
+  function setDevice(next) {
+    LAYOUT_KEYS.forEach(function (k) { devices[device][k] = state[k]; });
+    device = next;
+    LAYOUT_KEYS.forEach(function (k) {
+      state[k] = devices[device][k];
+      var el = document.getElementById(k);
+      if (el) el.value = state[k];
+    });
+    ["devDesktop", "stageDesktop"].forEach(function (id) {
+      document.getElementById(id).classList.toggle("on", device === "desktop");
+    });
+    ["devMobile", "stageMobile"].forEach(function (id) {
+      document.getElementById(id).classList.toggle("on", device === "mobile");
+    });
+    if (!heroView) {
+      heroView = true;
+      var hb = document.getElementById("tHero");
+      hb.classList.add("on"); hb.textContent = "Hero frame on";
+    }
+    frozen = null;
+    var lb = document.getElementById("tLock");
+    lb.classList.remove("on"); lb.textContent = "Lock frame";
+    syncLabels();
+    renderSVG();
+  }
+
+  ["devDesktop", "stageDesktop"].forEach(function (id) {
+    document.getElementById(id).addEventListener("click", function () {
+      if (device !== "desktop") setDevice("desktop");
+    });
+  });
+  ["devMobile", "stageMobile"].forEach(function (id) {
+    document.getElementById(id).addEventListener("click", function () {
+      if (device !== "mobile") setDevice("mobile");
+    });
+  });
+
+  document.getElementById("tHero").addEventListener("click", function (e) {
+    heroView = !heroView;
+    e.target.classList.toggle("on", heroView);
+    e.target.textContent = heroView ? "Hero frame on" : "Hero frame";
+    syncLabels();
+    renderSVG();
+  });
+
+  document.getElementById("act2Peek").addEventListener("click", function () {
+    if (!heroView) {
+      heroView = true;
+      var hb = document.getElementById("tHero");
+      hb.classList.add("on"); hb.textContent = "Hero frame on";
+    }
+    previewAct2();
+    syncLabels();
+    renderSVG();
+  });
+
+  document.getElementById("wordPeek").addEventListener("click", function () {
+    previewEntry();
+    renderSVG();
+  });
+
+  document.getElementById("cLit").addEventListener("input", function (e) { state.cLit = e.target.value; renderSVG(); });
+  document.getElementById("cShade").addEventListener("input", function (e) { state.cShade = e.target.value; renderSVG(); });
+
+  document.getElementById("cLine").addEventListener("input", function (e) { state.cLine = e.target.value; renderSVG(); });
+  document.getElementById("cBg").addEventListener("input", function (e) { state.cBg = e.target.value; renderSVG(); });
+
+  document.getElementById("playRise").addEventListener("click", function (e) {
+    playing = !playing;
+    if (playing) { playStart = performance.now(); scrubT = 0; }
+    e.target.classList.toggle("on", playing);
+    e.target.textContent = playing ? "Stop" : "Play rise";
+  });
+
+  document.getElementById("toRest").addEventListener("click", function () {
+    playing = false;
+    var pr = document.getElementById("playRise");
+    pr.classList.remove("on"); pr.textContent = "Play rise";
+    scrubT = 1;
+    document.getElementById("scrub").value = 1;
+    renderSVG();
+  });
+
+  document.getElementById("tOcc").addEventListener("click", function (e) {
+    showOcc = !showOcc; e.target.classList.toggle("on", showOcc); renderSVG();
+  });
+  document.getElementById("tGuides").addEventListener("click", function (e) {
+    showGuides = !showGuides; e.target.classList.toggle("on", showGuides); renderSVG();
+  });
+
+  function setAll(patch) {
+    Object.assign(state, patch);
+    Object.keys(state).forEach(function (k) {
+      var input = document.getElementById(k);
+      if (input && input.type !== "checkbox") input.value = state[k];
+    });
+    syncLabels(); renderSVG();
+  }
+
+  document.getElementById("presetGreen").addEventListener("click", function () {
+    setAll({ cLine: "#B08D4F", cBg: "#0C2620", cLit: "#1B4034", cShade: "#061711" });
+  });
+  document.getElementById("presetCream").addEventListener("click", function () {
+    setAll({ cLine: "#2B2A26", cBg: "#F0E9D8", cLit: "#FFFBF0", cShade: "#CFC5AC" });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("[data-shape]"), function (b) {
+    b.addEventListener("click", function () {
+      var n = parseInt(b.getAttribute("data-shape"), 10);
+      if (n === 16) setAll({ ribs: 16, sag: 9, bulge: 1 });
+      if (n === 12) setAll({ ribs: 12, sag: 11, bulge: 1 });
+      if (n === 8)  setAll({ ribs: 8,  sag: 15, bulge: 1 });
+    });
+  });
+
+  document.getElementById("reset").addEventListener("click", function () {
+    scrubT = 1;
+    frozen = null;
+    heroView = false;
+    devices.desktop = Object.assign({}, DEVICE_DEFAULTS.desktop);
+    devices.mobile  = Object.assign({}, DEVICE_DEFAULTS.mobile);
+    device = "desktop";
+    document.getElementById("devDesktop").classList.add("on");
+    document.getElementById("stageDesktop").classList.add("on");
+    document.getElementById("devMobile").classList.remove("on");
+    document.getElementById("stageMobile").classList.remove("on");
+    var hb2 = document.getElementById("tHero");
+    hb2.classList.remove("on"); hb2.textContent = "Hero frame";
+    var lb = document.getElementById("tLock");
+    lb.classList.remove("on"); lb.textContent = "Lock frame";
+    tasAttach = DEFAULT_ATTACH;
+    document.getElementById("tasAttach").value = DEFAULT_ATTACH;
+    setAll(Object.assign({}, DEFAULTS));
+    document.getElementById("scrub").value = 1;
+  });
+
+  document.getElementById("tasAttach").value = tasAttach;
+
+  document.getElementById("rec").addEventListener("click", record);
+
+  function layoutBlock(name) {
+    var d = (name === device)
+      ? { heroW: state.heroW, heroAspect: state.heroAspect, parasolScale: state.parasolScale,
+          wordSize: state.wordSize, wordYStart: state.wordYStart, wordYEnd: state.wordYEnd,
+          act2Pad: state.act2Pad }
+      : devices[name];
+    return "const " + name.toUpperCase() + " = {\n" +
+           "  viewportW:    " + d.heroW + ",\n" +
+           "  aspect:       " + Number(d.heroAspect).toFixed(2) + ",\n" +
+           "  parasolScale: " + Number(d.parasolScale).toFixed(2) + ",\n" +
+           "  wordSize:     " + d.wordSize + ",\n" +
+           "  wordYStart:   " + d.wordYStart + ",\n" +
+           "  wordYEnd:     " + d.wordYEnd + ",\n" +
+           "  act2Margin:   " + d.act2Pad + "\n" +
+           "};";
+  }
+
+  function writeOut() {
+    out.textContent =
+      "const RIBS  = " + state.ribs + ";\n" +
+      "const R     = " + state.r + ";\n" +
+      "const H     = " + state.h + ";\n" +
+      "const SAG   = " + state.sag.toFixed(1) + ";\n" +
+      "const BULGE = " + state.bulge.toFixed(2) + ";\n\n" +
+      "// tilt rides the same eased progress as y and scale\n" +
+      "const TILT_START = " + state.tiltStart + " * Math.PI / 180;\n" +
+      "const TILT_REST  = " + state.tilt + " * Math.PI / 180;\n" +
+      "const LIFT       = " + state.lift + ";\n" +
+      "const SCALE_0    = " + state.scale0.toFixed(2) + ";\n" +
+      "const RISE_DUR   = " + state.riseDur.toFixed(1) + ";\n" +
+      "const SPIN_0     = " + state.spin0.toFixed(1) + ";\n" +
+      "const SPIN_TAU   = " + state.tau.toFixed(2) + ";\n" +
+      "const SPIN_IDLE  = " + state.idle + ";\n\n" +
+      (showWord
+        ? "const WORD = {\n" +
+          "  text:    '" + state.wordText + "',\n" +
+          "  font:    \"" + state.wordFont + "\",\n" +
+          "  start:   " + state.wordStart.toFixed(2) + ",\n" +
+          "  dur:     " + state.wordDur.toFixed(2) + ",\n" +
+          "  track:   " + state.wordTrack.toFixed(2) + ",\n" +
+
+          "  fill:    '" + state.cWord + "'\n" +
+          "};\n" +
+          "// y = yStart + (yEnd - yStart) * easeOutCubic(q);  baseline is shaftEnd + size + y\n\n" +
+          "const ACT2 = {\n" +
+          "  start:    " + state.act2Start.toFixed(2) + ",\n" +
+          "  dur:      " + state.act2Dur.toFixed(2) + ",\n" +
+          "  parasolTo: " + state.act2Fade.toFixed(2) + ",\n" +
+          "  exitSpin: " + state.act2Spin.toFixed(2) + ",  // r/s at the end; " +
+            (state.act2Spin * state.act2Dur / 2).toFixed(2) + " turns total\n" +
+          "};\n" +
+          "// scale solved so the word ends act2Margin from each viewport edge:\n" +
+          "//   scale = (viewportW - 2*act2Margin) / naturalWordWidth\n" +
+          "// smoothstep(q); word scales about its optical centre (baseline - ascent/2)\n" +
+          "// parasol opacity goes on the GROUP, never the paths\n\n"
+        : "") +
+      "// const p = easeOutCubic(t / RISE_DUR);\n" +
+      "// const tilt = TILT_START + (TILT_REST - TILT_START) * p;\n\n" +
+      "const TASSEL = " + (tasAttach === "none" ? "null" :
+        "{\n" +
+        "  attach:  '" + tasAttach + "',\n" +
+        (tasAttach === "fringe"
+          ? "  perGore: " + Math.round(state.tasDensity) + ",\n"
+          : "  every:   " + Math.round(state.tasEvery) + ",\n" +
+            "  cord:    " + state.tasCord.toFixed(2) + ",\n" +
+            "  head:    " + state.tasHead + ",\n" +
+            "  strands: " + state.tasStrands + ",\n") +
+        "  len:     " + state.tasLen + ",\n" +
+        "  spread:  " + state.tasSpread + " * Math.PI / 180,\n" +
+        "  swing:   " + state.tasSwing + " * Math.PI / 180,\n" +
+        "  vary:    " + state.tasVary.toFixed(2) + ",\n" +
+        "  lineW:   " + state.tasLw.toFixed(2) + "\n" +
+        "}") + ";\n" +
+      "// swing scales with the live spin rate, so they splay open and drop as it slows\n" +
+      "// vary is seeded on the rib index, never on the angle, or it flickers\n\n" +
+      "// size, Y and act-two width are per viewport \u2014 see the two blocks below\n" +
+      layoutBlock("desktop") + "\n\n" + layoutBlock("mobile") + "\n\n" +
+      "/* --line-w: " + state.lw + "px;  --line: " + state.cLine + ";  fill: " + state.cBg + "; */" +
+      (state.shadeAmt > 0
+        ? "\n\nconst SHADE = {\n" +
+          "  amount:  " + state.shadeAmt.toFixed(2) + ",\n" +
+          "  lightAz: " + state.lightAz + " * Math.PI / 180,\n" +
+          "  lightEl: " + state.lightEl + " * Math.PI / 180,\n" +
+          "  inside:  " + state.insideDark.toFixed(2) + ",\n" +
+          "  lit:     '" + state.cLit + "',\n" +
+          "  shadow:  '" + state.cShade + "'\n" +
+          "};\n" +
+          "// normal at azimuth m = (H*cos m, R, H*sin m), normalised\n" +
+          "// facing = n.y*sin(tilt) + n.z*cos(tilt);  facing < 0 means underside"
+        : "");
+  }
+
+  document.getElementById("copy").addEventListener("click", function (e) {
+    navigator.clipboard.writeText(out.textContent).then(function () {
+      e.target.textContent = "Copied";
+      setTimeout(function () { e.target.textContent = "Copy for Parasol.jsx"; }, 1200);
+    }).catch(function () {
+      e.target.textContent = "Select the block above";
+      setTimeout(function () { e.target.textContent = "Copy for Parasol.jsx"; }, 1800);
+    });
+  });
+
+  function frame(now) {
+    if (playing && !recording) {
+      var t = (now - playStart) / 1000;
+      if (t >= timelineLen()) {
+        t = timelineLen();
+        playing = false;
+        var pr = document.getElementById("playRise");
+        pr.classList.remove("on"); pr.textContent = "Play rise";
+      }
+      scrubT = t / timelineLen();
+      document.getElementById("scrub").value = scrubT;
+      renderSVG();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  setAll(Object.assign({}, DEFAULTS));
+  requestAnimationFrame(frame);
+})();
+</script>

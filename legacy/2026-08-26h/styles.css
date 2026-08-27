@@ -1,0 +1,307 @@
+/* ============================================================
+   PARASOL — skeleton
+   Paginated scroll: CSS scroll-snap on the root, one full-viewport
+   section per "page". Same approach as the hard-reset site.
+   ============================================================ */
+
+:root{
+  /* ---- intro palette (from the geometry lab; see docs/intro-dropin.md) ---- */
+  --field:        #0C2620;  /* the ground: deep forest, most of the site   */
+  --field-deep:   #071913;  /* vignette, footer, night glass               */
+  --field-raised: #14352E;  /* cards and lifted surfaces                   */
+  --brass:        #B08D4F;  /* hairlines, rules, ornament - never fills    */
+  --brass-lit:    #E0C489;  /* eyebrows and small highlights               */
+  --word:         #f0eabb;  /* the wordmark specifically                   */
+  --line-w: 1.5px;
+  --display: Didot, 'Bodoni 72', 'Playfair Display', Georgia, serif;
+
+  /* ---- site tokens ---- */
+  --ink:#171412;
+  --paper:#F0E9D8;
+  --muted:#7b736a;
+  --rule:rgba(23,20,18,.14);
+  --accent:#b4462f;
+  --serif:"Georgia","Times New Roman",serif;
+  --sans:ui-sans-serif,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --nav-h:64px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+/* ---- the paginated scroll ---- */
+html{
+  scroll-behavior:smooth;
+  scroll-snap-type:y mandatory;   /* every scroll lands on a section */
+}
+html.intro-locked{overflow:hidden;scroll-snap-type:none}
+/* The hero page is transparent so the intro's final frame shows through it
+   (see .page--hero below). The ground behind everything is therefore --field,
+   which matches the intro; the cream lives on the non-hero pages. */
+body{
+  background:var(--field);
+  color:var(--ink);
+  font-family:var(--sans);
+  line-height:1.5;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+::selection{background:var(--accent);color:var(--paper)}
+
+/* z-index pins .site above .intro--behind (z-index 0) for the whole fade.
+   Without it the opacity transition makes .site its own stacking context
+   that paints BELOW the positioned intro, then pops above it the instant
+   opacity hits 1. */
+.site{position:relative;z-index:1;opacity:0;transition:opacity .9s var(--ease)}
+.site--in{opacity:1}
+
+.page{
+  min-height:100svh;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  padding:calc(var(--nav-h) + 40px) 0 60px;
+  position:relative;
+  scroll-snap-align:start;
+  scroll-snap-stop:always;        /* never skip past a section in one flick */
+}
+
+/* ============================================================
+   INTRO
+   Replaced 2026-08-26 by the geometry-lab drop-in. The previous
+   BEM-class intro lives in legacy/2026-08-26/styles.css.
+   ============================================================ */
+.intro{
+  position:fixed;inset:0;z-index:100;
+  background:var(--field);
+  display:block;
+}
+/* after onDone the intro stays mounted (the wordmark must not pop out of
+   existence) and drops behind the site, which fades in over it. */
+.intro--behind{z-index:0;pointer-events:none}
+
+/* The photograph that crosses in during act two. Opacity and scale are driven
+   per-frame from the raf loop; everything else lives here.
+   The ::after scrim rides the same fade (it is inside the fading element), so
+   the picture never arrives un-scrimmed. Without it the hairline Didot serifs
+   disappear wherever the image goes light. */
+.intro-backdrop{
+  position:absolute;inset:0;z-index:0;
+  background-size:cover;background-position:center;
+  opacity:0;transform:scale(1.06);
+  will-change:opacity,transform;
+  pointer-events:none;
+}
+.intro-backdrop::after{
+  content:'';position:absolute;inset:0;
+  background:
+    radial-gradient(125% 95% at 50% 50%,rgba(7,25,19,.30) 0%,rgba(7,25,19,.78) 100%),
+    linear-gradient(rgba(12,38,32,.42),rgba(12,38,32,.42));
+}
+
+/* the type has to sit above the photograph */
+.intro-stage{position:relative;z-index:1;display:block;width:100%;height:100%}
+
+.intro-word{
+  font-family:var(--display);
+  font-weight:400;
+}
+
+/* The parasol's gore fills ARE the hidden-line removal, so they must stay
+   opaque and must match --field. Fade the group, never the paths. */
+.parasol path{stroke-linejoin:round}
+
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
+
+@media (prefers-reduced-motion:reduce){
+  .intro-stage{transition:none}
+}
+
+/* ============================================================
+   CHROME
+   ============================================================ */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;height:var(--nav-h);
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 24px;
+  background:color-mix(in srgb,var(--paper) 78%,transparent);
+  backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--rule);
+}
+.brand{font-family:var(--serif);font-size:20px;letter-spacing:.02em}
+.nav-links{display:flex;gap:26px;list-style:none}
+.nav-links button{
+  color:var(--muted);font-size:13px;
+  letter-spacing:.12em;text-transform:uppercase;transition:color .2s
+}
+.nav-links button:hover,.nav-links button.current{color:var(--ink)}
+@media (max-width:640px){ .nav-links{display:none} }
+
+/* the hero is the animation and nothing else — the nav slides away for it */
+.nav--hidden{opacity:0;pointer-events:none;transform:translateY(-100%)}
+.nav{transition:opacity .45s var(--ease),transform .45s var(--ease)}
+
+.pager{
+  position:fixed;right:22px;top:50%;transform:translateY(-50%);
+  z-index:100;display:flex;flex-direction:column;gap:14px
+}
+.pager button{
+  width:9px;height:9px;border-radius:50%;padding:0;
+  border:1px solid var(--ink);background:transparent;
+  transition:background .25s var(--ease),transform .25s var(--ease)
+}
+.pager button.current{background:var(--ink);transform:scale(1.25)}
+.pager button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+@media (max-width:640px){ .pager{display:none} }
+
+/* ============================================================
+   LAYOUT + TYPE
+   ============================================================ */
+.wrap{width:min(980px,calc(100% - 48px));margin:0 auto}
+.center{text-align:center;display:flex;flex-direction:column;align-items:center;gap:22px}
+
+.display{font-family:var(--serif);font-weight:400;font-size:clamp(56px,12vw,148px);line-height:.95;letter-spacing:-.02em}
+h2{font-family:var(--serif);font-weight:400;font-size:clamp(30px,4.4vw,54px);line-height:1.1;margin-bottom:22px}
+h3{font-family:var(--sans);font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:18px}
+.lede{font-size:clamp(16px,2vw,20px);color:var(--muted);max-width:44ch}
+.body{font-size:17px;color:var(--muted);max-width:56ch}
+
+.btn{
+  display:inline-block;text-decoration:none;color:var(--ink);
+  border:1px solid var(--ink);border-radius:999px;
+  padding:12px 30px;font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+  transition:background .25s var(--ease),color .25s var(--ease)
+}
+.btn:hover{background:var(--ink);color:var(--paper)}
+
+.menu-list{list-style:none;display:flex;flex-direction:column;gap:16px;max-width:640px}
+.menu-list li{display:flex;align-items:baseline;gap:12px;font-size:17px}
+.menu-list .dots{flex:1;border-bottom:1px dotted var(--rule);transform:translateY(-4px)}
+
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:36px}
+
+.foot{
+  margin-top:60px;display:flex;gap:24px;justify-content:center;flex-wrap:wrap;
+  font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)
+}
+
+/* Every page carries its own cream ground EXCEPT the hero, which stays
+   transparent so <Intro> (fixed, z-index 0) reads through as the hero itself. */
+.page:not(.page--hero){background:var(--paper)}
+.page--hero{justify-content:center;background:transparent}
+
+/* ============================================================
+   HERO FURNITURE
+   The hero page is transparent — the intro's final frame (wordmark over the
+   photograph) shows through it. So everything here sits directly on a dark
+   picture: colours are cream and brass, never --ink.
+   ============================================================ */
+.hero-frame{
+  --hero-pad:clamp(18px,2.6vw,40px);   /* shared so hero-center lines up with the grid */
+  position:absolute;inset:0;
+  padding:var(--hero-pad);
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  grid-template-rows:auto 1fr auto;
+  gap:16px;
+  pointer-events:none;            /* the middle of the hero stays inert */
+  font-size:clamp(9px,.78vw,12px);
+  letter-spacing:.18em;
+  text-transform:uppercase;
+  font-style:normal;              /* <address> italicises by default */
+  color:color-mix(in srgb,var(--paper) 74%,transparent);
+}
+.hero-frame > *{pointer-events:auto}
+
+.hero-slot--tl{grid-area:1/1;justify-self:start;align-self:start}
+.hero-slot--tr{grid-area:1/2;justify-self:end;align-self:start}
+.hero-slot--bl{grid-area:3/1;justify-self:start;align-self:end;text-align:left;line-height:2}
+.hero-slot--br{grid-area:3/2;justify-self:end;align-self:end;text-align:right;line-height:2}
+
+/* Centred on the viewport rather than on a column, so it stays put however
+   long the address and hours get. Absolute children resolve against the
+   padding box, which ignores padding — hence the shared --hero-pad. */
+.hero-center{
+  position:absolute;left:0;right:0;bottom:var(--hero-pad);
+  text-align:center;
+  pointer-events:none;
+}
+.hero-offerings{pointer-events:auto}
+
+.hero-frame button{
+  font:inherit;letter-spacing:inherit;text-transform:inherit;
+  color:var(--brass-lit);
+  padding:6px 1px;
+  border-bottom:1px solid transparent;
+  transition:color .25s var(--ease),border-color .25s var(--ease);
+}
+.hero-frame button:hover{
+  color:var(--paper);
+  border-bottom-color:color-mix(in srgb,var(--brass) 70%,transparent);
+}
+.hero-frame button:focus-visible{outline:2px solid var(--brass-lit);outline-offset:4px}
+
+/* The tagline is locked to the wordmark, not to the grid. Intro publishes
+   --hero-word-baseline (px from the top of the viewport) because the
+   wordmark's final size is solved at runtime from measured text metrics.
+   The fallback keeps it sane if the intro never runs.
+   left/right:0 rather than a translate, because .reveal owns `transform`. */
+.hero-tagline{
+  position:absolute;left:0;right:0;
+  top:calc(var(--hero-word-baseline,52vh) + clamp(14px,1.8vw,30px));
+  margin:0 auto;
+  padding:0 clamp(18px,6vw,60px);
+  max-width:min(50ch,78vw);
+  text-align:center;
+  font-size:clamp(9px,1.05vw,15px);
+  letter-spacing:.3em;
+  text-indent:.3em;               /* re-centre against the trailing letter-space */
+  line-height:1.9;
+  color:var(--brass-lit);
+}
+
+@media (max-width:720px){
+  /* Not enough width to sit a centred item above the corners without them
+     colliding, so it goes back into the flow as its own row. */
+  .hero-frame{
+    grid-template-rows:auto 1fr auto auto;
+    font-size:10px;
+  }
+  .hero-center{
+    position:static;
+    grid-area:3/1/4/3;
+    margin-bottom:12px;
+    pointer-events:auto;
+  }
+  .hero-slot--bl{grid-area:4/1;justify-self:start}
+  .hero-slot--br{grid-area:4/2;justify-self:end}
+  .hero-tagline{font-size:11px;letter-spacing:.22em;text-indent:.22em}
+}
+
+/* ---- reveal on enter ---- */
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+.reveal.show{opacity:1;transform:none}
+.wrap > .reveal:nth-child(2){transition-delay:.08s}
+.wrap > .reveal:nth-child(3){transition-delay:.16s}
+.wrap > .reveal:nth-child(4){transition-delay:.24s}
+
+/* Hero furniture stagger. Must sit after .reveal: its `transition` shorthand
+   resets transition-delay, so an earlier rule would be overwritten. Keyed by
+   slot class rather than nth-*, because the children are a mix of element
+   types (button, p, address, div) — nth-of-type counts per type and nth-child
+   would renumber the moment a slot is added or the empty one is filled. */
+.hero-tagline.reveal{transition-delay:.06s}
+.hero-slot--tr.reveal{transition-delay:.16s}
+.hero-slot--bl.reveal{transition-delay:.22s}
+.hero-offerings.reveal{transition-delay:.28s}
+.hero-slot--br.reveal{transition-delay:.34s}
+
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .reveal{opacity:1;transform:none;transition:none}
+}

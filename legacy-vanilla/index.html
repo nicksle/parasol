@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parasol</title>
+<meta name="description" content="Parasol — restaurant.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<nav class="nav">
+  <a class="brand" href="#hero">Parasol</a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#hours">Visit</a></li>
+    <li><a href="#reserve">Reserve</a></li>
+  </ul>
+</nav>
+
+<!-- page dots: one per snap section -->
+<aside class="pager" aria-label="Section navigation"></aside>
+
+<main class="pages">
+
+  <section id="hero" class="page page--hero" data-label="Home">
+    <div class="wrap center">
+      <h1 class="reveal display">Parasol</h1>
+      <p class="reveal lede">A one-line placeholder for the thing Parasol actually is.</p>
+      <a class="reveal btn" href="#about">Enter</a>
+    </div>
+    <div class="scroll-hint" aria-hidden="true">Scroll</div>
+  </section>
+
+  <section id="about" class="page" data-label="About">
+    <div class="wrap">
+      <p class="reveal eyebrow">01 — About</p>
+      <h2 class="reveal">Placeholder headline about the restaurant.</h2>
+      <p class="reveal body">Two or three sentences of copy go here. Enough to set the tone
+      without saying much. Replace all of this later.</p>
+    </div>
+  </section>
+
+  <section id="menu" class="page" data-label="Menu">
+    <div class="wrap">
+      <p class="reveal eyebrow">02 — Menu</p>
+      <h2 class="reveal">Menu</h2>
+      <ul class="reveal menu-list">
+        <li><span>Dish name</span><span class="dots"></span><span>00</span></li>
+        <li><span>Dish name</span><span class="dots"></span><span>00</span></li>
+        <li><span>Dish name</span><span class="dots"></span><span>00</span></li>
+        <li><span>Dish name</span><span class="dots"></span><span>00</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="hours" class="page" data-label="Visit">
+    <div class="wrap">
+      <p class="reveal eyebrow">03 — Visit</p>
+      <h2 class="reveal">Hours &amp; location</h2>
+      <div class="reveal cols">
+        <div>
+          <h3>Hours</h3>
+          <p class="body">Tue–Sat · 5–10pm<br>Sun · 10am–2pm<br>Mon · closed</p>
+        </div>
+        <div>
+          <h3>Address</h3>
+          <p class="body">000 Street Name<br>San Francisco, CA</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="reserve" class="page" data-label="Reserve">
+    <div class="wrap center">
+      <p class="reveal eyebrow">04 — Reserve</p>
+      <h2 class="reveal">Book a table</h2>
+      <a class="reveal btn" href="#" >Reservations</a>
+      <footer class="reveal foot">
+        <span>© <span id="year"></span> Parasol</span>
+        <span>hello@parasol.example</span>
+      </footer>
+    </div>
+  </section>
+
+</main>
+
+<script src="main.js"></script>
+</body>
+</html>

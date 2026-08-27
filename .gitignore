@@ -1,0 +1,21 @@
+# dependencies
+node_modules
+
+# build output
+dist
+preview.html
+preview.artifact.html
+
+# vite's temp config bundles
+vite.config.js.timestamp-*.mjs
+
+# staging area for files pending deletion
+_to_delete/
+
+# cloud-sync duplicates ("index 2.html", "assets 2/")
+* 2
+* 2.*
+* 2/
+
+# macOS
+.DS_Store
