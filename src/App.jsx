@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import Intro from './components/Intro.jsx'
 import Nav from './components/Nav.jsx'
 import Pager from './components/Pager.jsx'
-import { Hero, JoinUsFor, About, Menu, Visit, Reserve } from './components/sections.jsx'
+import { Hero, JoinUsFor, About, Visit, Reserve } from './components/sections.jsx'
+import Menu from './components/DrinkMenu.jsx'
 import { usePagedScroll, useReveal } from './hooks/usePagedScroll.js'
 
 export const SECTIONS = [

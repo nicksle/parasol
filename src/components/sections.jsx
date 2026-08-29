@@ -153,28 +153,9 @@ export function About({ index }) {
   )
 }
 
-const DISHES = [
-  ['Dish name', '00'],
-  ['Dish name', '00'],
-  ['Dish name', '00'],
-  ['Dish name', '00'],
-]
-
-export function Menu({ index }) {
-  return (
-    <div className="wrap">
-      <p className="reveal eyebrow">0{index} — Menu</p>
-      <h2 className="reveal">Menu</h2>
-      <ul className="reveal menu-list">
-        {DISHES.map(([name, price], i) => (
-          <li key={i}>
-            <span>{name}</span><span className="dots" /><span>{price}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
+/* The drinks menu now lives in DrinkMenu.jsx and renders from
+   src/data/menu.json, which Mise generates from the Square POS catalog.
+   App.jsx imports it directly, so nothing is re-exported from here. */
 
 export function Visit({ index }) {
   return (
