@@ -1,0 +1,115 @@
+/* Drinks — rendered from the Mise export of the Square catalog.
+ *
+ * Builds on .menu-list and .dots rather than replacing them, so the drink list
+ * and any future food list share one dotted-leader idiom.
+ *
+ * Two columns above 900px: forty-one drinks do not fit one viewport, and two
+ * columns is how a printed drink menu has always solved the same problem. The
+ * panel is marked `tall` in the content, so it opts out of snapping and runs
+ * long — the old build scrolled the list inside the panel instead, which put a
+ * nested scroll container inside a snap container. */
+
+.menu-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 640px;
+}
+.menu-list li { display: flex; align-items: baseline; gap: 12px; font-size: 17px; }
+.menu-list .dots {
+  flex: 1;
+  border-bottom: 1px dotted var(--rule);
+  transform: translateY(-4px);
+}
+
+.drinks { columns: 1; column-gap: 56px; max-width: 1100px; }
+@media (min-width: 900px) {
+  .drinks { columns: 2; }
+}
+
+/* Sections may flow across the gutter — forcing whole sections to stay
+   together leaves big holes when one is long. What must not break is a single
+   drink, and a heading must not orphan from its first rows. */
+.drink-section { margin: 0 0 34px; }
+.drink-section:last-child { margin-bottom: 0; }
+.drink-section h3 {
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 14px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--rule);
+  text-indent: 0.2em;
+  break-after: avoid;
+}
+.drinks .menu-list li { break-inside: avoid; }
+
+/* Glass / Bottle headers, shown once above the first wine section */
+.drink-cols {
+  display: flex;
+  justify-content: flex-end;
+  gap: 18px;
+  margin: -6px 0 12px;
+  font-family: var(--sans);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.drink-cols span { width: 34px; text-align: right; }
+
+.drinks .menu-list { gap: 13px; max-width: none; }
+.drinks .menu-list li { display: block; font-size: 16px; }
+
+.drink-line { display: flex; align-items: baseline; gap: 10px; }
+.drink-name { font-weight: 500; line-height: 1.3; }
+.drink-vintage {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.drink-price {
+  width: 34px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.drink-price--single { width: auto; }
+.drink-price.is-dim { opacity: 0.38; }
+
+.drink-sub {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-style: italic;
+  color: var(--muted);
+  line-height: 1.45;
+  margin: 2px 0 0;
+  max-width: 46ch;
+}
+
+/* 86'd stays on the list, greyed — the guest learns something true about the
+   kitchen instead of silently seeing a shorter menu. */
+.drinks .menu-list li.is-out { opacity: 0.42; }
+.drinks .menu-list li.is-out .drink-name { text-decoration: line-through; }
+
+.drink-tag {
+  font-family: var(--sans);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  padding: 1px 5px;
+  margin-left: 8px;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .drinks .menu-list li { font-size: 15px; }
+  .drink-sub { font-size: 13px; }
+}

@@ -1,0 +1,33 @@
+/* Palette and scale.
+ *
+ * Starting a new site from this skeleton: replace the values here and leave
+ * the token names alone, and every component keeps working. */
+
+:root {
+  /* ground */
+  --field:        #0C2620;  /* deep forest, most of the site   */
+  --field-deep:   #071913;  /* vignette, footer, night glass   */
+  --field-raised: #14352E;  /* cards and lifted surfaces       */
+
+  /* ink on paper */
+  --paper:  #F0E9D8;        /* body type, and the page ground below the hero */
+  --ink:    #171412;
+  --muted:  #7b736a;
+  --rule:   rgba(23, 20, 18, 0.14);
+  --accent: #b4462f;
+
+  /* ornament */
+  --brass:     #B08D4F;     /* hairlines and rules — never fills */
+  --brass-lit: #E0C489;
+  --word:      #f0eabb;     /* the wordmark specifically */
+
+  /* type */
+  --display: Didot, "Bodoni 72", "Playfair Display", Georgia, serif;
+  --serif:   Georgia, "Times New Roman", serif;
+  --sans:    ui-sans-serif, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  /* scale */
+  --line-w: 1.5px;
+  --nav-h: 64px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}

@@ -1,0 +1,133 @@
+/* The paginated scroll.
+ *
+ * All of the snapping is here. There is no scroll JavaScript anywhere in this
+ * project — no wheel handler, no touch handler, no key handler — and adding
+ * one is how these sites become unusable. See docs/vertical-pager-skeleton.md. */
+
+html {
+  /* on the document root, not a nested container: a nested scroller breaks
+     find-in-page, browser scroll restoration and the address-bar hide on iOS */
+  scroll-snap-type: y mandatory;
+  scroll-behavior: auto;
+}
+
+/* Smooth scrolling arrives one frame after load, from useSmoothAfterLoad().
+   If it were on from the start, arriving at /#menu would animate the whole
+   page instead of jumping straight there. */
+html.is-ready {
+  scroll-behavior: smooth;
+}
+
+/* The intro covers the screen; the pager underneath must not move while it
+   runs, or it comes back on the wrong panel. */
+html.intro-locked,
+html.intro-locked body {
+  overflow: hidden;
+}
+html.intro-locked {
+  scroll-snap-type: none;
+}
+
+.pages {
+  display: block;
+}
+
+.page {
+  /* min-height, never height: at 200% zoom the content has to be able to make
+     the panel taller instead of spilling out of it */
+  min-height: 100svh;
+
+  /* svh, not vh and not dvh. vh leaves the bottom of a panel under the mobile
+     URL bar; dvh changes as that bar hides and shows, resizing every panel
+     mid-scroll and fighting the snap. svh is the one that holds still. */
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(var(--nav-h) + 40px) 0 60px;
+  position: relative;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  background: var(--paper);
+}
+
+/* A panel taller than the viewport keeps its snap position but gives up
+   `scroll-snap-stop: always`.
+ *
+ * `always` is what strands people: it forces the scroller to stop at every
+ * snap point it passes, so a panel two viewports tall becomes somewhere you
+ * can neither flick past nor scroll through comfortably. Dropping to `normal`
+ * lets a flick carry through it.
+ *
+ * The snap position itself has to stay `start`, though — that is what a link
+ * to /#menu lands on. Setting `scroll-snap-align: none` here (the first thing
+ * we tried) removed the panel's only anchor point, and the deep link scrolled
+ * to it and was immediately pulled back to whichever neighbouring panel still
+ * had one. Verified by the deep-link check in scripts/verify. */
+.page--tall {
+  scroll-snap-stop: normal;
+  justify-content: flex-start;
+}
+
+/* The hero is transparent: the intro's final frame reads through it. */
+.page--hero {
+  background: transparent;
+  justify-content: center;
+}
+
+body {
+  background: var(--field);
+}
+
+/* ── the rail ─────────────────────────────────────────────────────────── */
+
+.rail {
+  position: fixed;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 100;
+}
+.rail ul {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rail a {
+  display: block;
+  padding: 3px;
+  line-height: 0;
+}
+.rail-dot {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+  transition: background 0.25s var(--ease), transform 0.25s var(--ease);
+}
+.rail a.is-current .rail-dot {
+  background: var(--ink);
+  transform: scale(1.25);
+}
+.rail a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .rail { display: none; }
+}
+
+/* ── reduced motion ───────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  html.is-ready {
+    /* proximity rather than mandatory: the panels still line up, but the
+       browser stops taking the scroll away from the person doing it */
+    scroll-snap-type: y proximity;
+    scroll-behavior: auto;
+  }
+}

@@ -18,21 +18,34 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # This repo is served from nicksle.github.io/parasol/, so the router's
+      # basename and Vite's asset base both have to know it. Locally it stays
+      # "/" — see react-router.config.ts.
+      BASE_PATH: /parasol/
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          # React Router 8 is ESM-only and wants 22.22+
+          node-version: 22
           cache: npm
 
       - run: npm ci
+
+      # Typecheck before build: the build succeeds on plenty of things tsc
+      # catches, and a silently wrong page is worse than a red pipeline.
+      - run: npm run typecheck
+
+      # `postbuild` runs scripts/check-budgets.mjs, so an over-budget bundle
+      # fails here rather than in someone's Lighthouse run three weeks later.
       - run: npm run build
 
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: build/client
 
   deploy:
     needs: build

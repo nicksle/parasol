@@ -1,0 +1,57 @@
+/* The intro. Carried over unchanged from the geometry-lab drop-in — see
+   docs/intro-dropin.md. Two things in here are load-bearing and are explained
+   there: the gore fills are the hidden-line removal, and opacity goes on the
+   group, never on the paths. */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: var(--field);
+  display: block;
+}
+
+/* After onDone the intro stays mounted — the wordmark must not pop out of
+   existence — and drops behind the site, which fades in over it. */
+.intro--behind { z-index: 0; pointer-events: none; }
+
+/* The photograph that crosses in during act two. Opacity and scale are driven
+   per-frame from the rAF loop; everything else lives here. The ::after scrim
+   rides the same fade, so the picture never arrives un-scrimmed: hairline
+   Didot serifs disappear wherever the image goes light. */
+.intro-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  opacity: 0;
+  transform: scale(1.06);
+  will-change: opacity, transform;
+  pointer-events: none;
+}
+.intro-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(125% 95% at 50% 50%, rgba(7, 25, 19, 0.3) 0%, rgba(7, 25, 19, 0.78) 100%),
+    linear-gradient(rgba(12, 38, 32, 0.42), rgba(12, 38, 32, 0.42));
+}
+
+/* the type has to sit above the photograph */
+.intro-stage {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.intro-word { font-family: var(--display); font-weight: 400; }
+
+.parasol path { stroke-linejoin: round; }
+
+@media (prefers-reduced-motion: reduce) {
+  .intro-stage { transition: none; }
+}
