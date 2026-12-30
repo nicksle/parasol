@@ -9,6 +9,7 @@ import {
 } from "react-router";
 
 import "./styles/app.css";
+import { sunIsUp } from "./lib/light.js";
 
 /* Runs before first paint, from the <head>, on purpose.
  *
@@ -22,12 +23,19 @@ import "./styles/app.css";
  * .reveal element must stay visible, because nothing will ever come along to
  * add .show.
  *
+ * `data-light` is day or night over the restaurant (lib/light.js). It is chosen
+ * here for the same reason: decided any later, a visitor at noon would get a
+ * flash of the evening first.
+ *
  * The timeout is a dead-man switch. If the bundle fails to load, the intro
  * never runs and the lock would otherwise leave the page permanently frozen
  * and blank. Six seconds later it unlocks itself. */
 const BOOT = `(function(){try{
 var r=document.documentElement;
 r.classList.add('js');
+var l=/[?&]light=(day|night)/.exec(location.search);
+r.dataset.light=l?l[1]:(${sunIsUp.toString()})(Date.now())?'day':'night';
+if(r.dataset.light==='day')document.querySelector('meta[name=theme-color]').content='#F0E9D8';
 if(r.dataset.home==='true'&&!location.hash){
   r.classList.add('intro-armed','intro-locked');
   setTimeout(function(){r.classList.remove('intro-armed','intro-locked')},6000);
@@ -42,7 +50,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const isHome = pathname === import.meta.env.BASE_URL;
 
   return (
-    <html lang="en" data-home={isHome ? "true" : undefined}>
+    <html lang="en" suppressHydrationWarning data-home={isHome ? "true" : undefined}>
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />

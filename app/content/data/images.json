@@ -1,0 +1,115 @@
+{
+  "daytime-conservatory": {
+    "height": 1600,
+    "name": "daytime-conservatory",
+    "width": 1068,
+    "widths": [
+      480,
+      800,
+      1068
+    ]
+  },
+  "dinner-room": {
+    "height": 1600,
+    "name": "dinner-room",
+    "width": 1000,
+    "widths": [
+      480,
+      800,
+      1000
+    ]
+  },
+  "happy-hour-counter": {
+    "height": 1600,
+    "name": "happy-hour-counter",
+    "width": 1067,
+    "widths": [
+      480,
+      800,
+      1067
+    ]
+  },
+  "room-festoon-lights": {
+    "height": 1600,
+    "name": "room-festoon-lights",
+    "width": 1067,
+    "widths": [
+      480,
+      800,
+      1067
+    ]
+  },
+  "room-frontage": {
+    "height": 1067,
+    "name": "room-frontage",
+    "width": 1600,
+    "widths": [
+      480,
+      800,
+      1200,
+      1600
+    ]
+  },
+  "room-glasshouse": {
+    "height": 1600,
+    "name": "room-glasshouse",
+    "width": 1067,
+    "widths": [
+      480,
+      800,
+      1067
+    ]
+  },
+  "room-glasshouse-dusk": {
+    "height": 1199,
+    "name": "room-glasshouse-dusk",
+    "width": 1600,
+    "widths": [
+      480,
+      800,
+      1200,
+      1600
+    ]
+  },
+  "room-hanging-plants": {
+    "height": 1600,
+    "name": "room-hanging-plants",
+    "width": 1060,
+    "widths": [
+      480,
+      800,
+      1060
+    ]
+  },
+  "room-mezze": {
+    "height": 1600,
+    "name": "room-mezze",
+    "width": 1057,
+    "widths": [
+      480,
+      800,
+      1057
+    ]
+  },
+  "room-patio": {
+    "height": 1066,
+    "name": "room-patio",
+    "width": 1600,
+    "widths": [
+      480,
+      800,
+      1200,
+      1600
+    ]
+  },
+  "room-sunlit-table": {
+    "height": 1600,
+    "name": "room-sunlit-table",
+    "width": 1067,
+    "widths": [
+      480,
+      800,
+      1067
+    ]
+  }
+}

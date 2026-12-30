@@ -1,0 +1,342 @@
+/* ── the room ─────────────────────────────────────────────────────────────
+   One sentence over a slow carousel. The geometry — which tile is where, and
+   why the text stays legible without a scrim — is in content/mosaic.ts; this
+   file only draws what that table describes. */
+
+.about {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  /* above every tile: they pass behind the line, never over it */
+  position: relative;
+  z-index: 2;
+}
+
+.about-line {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(32px, 6.6vw, 88px);
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  margin: 0;
+  /* wide enough that "a Castro institution," holds the first line and
+     "revitalized" drops to the second on its own */
+  max-width: 22ch;
+}
+@media (max-width: 600px) {
+  .about-line { max-width: none; line-height: 1.06; }
+}
+
+/* The carousel lives inside .page (already position: relative) rather than
+   inside .wrap, so it can use the full panel, and it clips its own bleed. */
+.mosaic {
+  --cyc: 240vw;          /* one cycle: the width of the strip AND its travel */
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Two cycles end to end. Sliding left by exactly one cycle width puts copy two
+   where copy one started, so the reset is invisible. */
+.mos-track {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: mos-run var(--run, 210s) linear infinite;
+}
+
+.mos-cycle {
+  position: relative;
+  flex: 0 0 auto;
+  /* wider than any viewport, so the repeat never lands twice on screen */
+  width: var(--cyc);
+  height: 100%;
+}
+
+/* One variable for both the cycle width and the distance travelled. They have
+   to be the same number or the loop jumps at the seam — the mobile breakpoint
+   used to change the width while the keyframe stayed at a fixed vw, which is
+   exactly that bug. Custom properties resolve against the animated element, so
+   --cyc set on .mosaic reaches the keyframe through .mos-track. */
+@keyframes mos-run {
+  from { transform: translate3d(0, 0, 0); }
+  to   { transform: translate3d(calc(-1 * var(--cyc)), 0, 0); }
+}
+
+.mos-t { position: absolute; }
+.mos-t picture { display: contents; }
+
+/* contain, not cover. cover fills the frame and throws away whatever does not
+   fit — with portrait photographs in landscape frames that was most of the
+   picture, and the carousel read as strips of glass. Every frame takes its own
+   photograph's aspect ratio (set inline from the image manifest), so contain
+   wastes no space and loses no edge. */
+.mos-t img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+/* The focal plane is the text: mid is sharp, far and near both soften.
+   Blur and scale, nothing else — the tiles are fully opaque. An earlier
+   version faded the far plane toward the paper, which is the right cue for
+   flat tone and a waste of a photograph: at 26% a picture is a coloured
+   rectangle. There was a contrast/brightness grade here too, propping up four
+   night interiors; the photography changed, every blurred frame now has a
+   light source in it, and a grade you cannot justify is a grade quietly
+   degrading the pictures. */
+.mos-t[data-plane="far"]  { filter: blur(3.5px); transform: scale(0.88); }
+.mos-t[data-plane="mid"]  { filter: none; }
+.mos-t[data-plane="near"] { filter: blur(7px);   transform: scale(1.08); }
+
+/* The strip deliberately spills past .wrap, which would otherwise make the
+   panel wider than the viewport. `clip` rather than `hidden`: hidden would
+   make this a scroll container, and the pager snaps on the document. */
+#about { overflow-x: clip; }
+
+/* ── the way in ───────────────────────────────────────────────────────────
+   The arrow points the way everything is about to travel. It nudges rather
+   than loops, so it reads as direction and not as a spinner. */
+.about-open,
+.gal-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.about-open { margin-top: clamp(16px, 3vh, 34px); }
+.about-open:hover, .gal-back:hover { color: var(--accent); }
+.room button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.about-arrow { display: block; width: clamp(38px, 3.4vw, 46px); }
+.room svg { display: block; width: 100%; height: auto; overflow: visible; }
+.about-open.show .about-arrow svg { animation: arrow-nudge 3.4s var(--ease) infinite; }
+
+@keyframes arrow-nudge {
+  0%, 58%, 100% { transform: translateX(0); }
+  30%           { transform: translateX(6px); }
+}
+
+/* ── the room, opened ─────────────────────────────────────────────────────
+   Closed, the row waits a screen to the right. Opening pans both sheets left
+   together, one distance and one curve, so it reads as the page moving along
+   rather than as one thing leaving and another arriving. The classes are set by
+   MosaicSection.tsx; --pan has to match PAN_MS there. */
+.room {
+  --pan: 1.2s cubic-bezier(0.6, 0, 0.2, 1);
+  --edge: max(24px, calc((100vw - 1180px) / 2));
+  display: contents;
+}
+.mos-t { pointer-events: auto; cursor: pointer; }
+.room--moving .about { transition: translate var(--pan); }
+.room--open :is(.mosaic, .about) { translate: -100vw 0; }
+/* The strip is longer than the screen. Let the rest of it follow along instead
+   of being cut off at the edge, and be gone before the photographs land. */
+.room--moving .mosaic {
+  overflow: visible;
+  clip-path: inset(0 -100vw 0 0);
+  transition: translate var(--pan), opacity 0.7s var(--ease) 0.4s;
+}
+.room--open .mosaic { opacity: 0; transition-delay: 0s, 0.25s; }
+/* the page dots would sit on the photographs */
+.rail { transition: opacity 0.4s var(--ease); }
+:root:has(.room--open) .rail { opacity: 0; pointer-events: none; }
+/* held still while open, so closing finds the tile where it left it */
+:is(.room--open, .room--moving) .mos-track { animation-play-state: paused; }
+
+.gallery {
+  position: absolute;
+  inset: var(--nav-h) 0 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  visibility: hidden;
+  pointer-events: none;
+}
+:is(.room--open, .room--moving) .gallery { visibility: visible; }
+.room--open .gallery { pointer-events: auto; }
+
+.gal-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 var(--edge);
+  opacity: 0;
+  transition: opacity 0.35s var(--ease);
+}
+.room--open .gal-bar { opacity: 1; transition: opacity 0.5s var(--ease) 0.75s; }
+.gal-back .about-arrow { width: 30px; transform: scaleX(-1); }
+.gal-count {
+  margin-left: auto;
+  margin-right: 12px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.gal-step {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 44px;
+  padding: 0 9px;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: opacity 0.2s, color 0.2s;
+}
+.gal-step:hover { color: var(--accent); }
+.gal-step[aria-disabled="true"] { opacity: 0.25; cursor: default; color: var(--ink); }
+.gal-prev svg { transform: scaleX(-1); }
+
+.gal-row {
+  --tall: min(64svh, 700px);
+  display: flex;
+  align-items: flex-end;               /* one bottom edge, whatever the shape */
+  gap: clamp(14px, 1.8vw, 26px);
+  padding: 0 var(--edge);
+  outline-offset: -2px;
+}
+/* A scroller clips, and the first card starts out as a tile somewhere else on
+   the screen, so the row only becomes a scroller once everything has landed. */
+.room--ready .gal-row {
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: var(--edge);
+  scrollbar-width: none;
+  cursor: grab;
+}
+.room--ready .gal-row::-webkit-scrollbar { display: none; }
+.room--ready .gal-row--held { scroll-snap-type: none; cursor: grabbing; }
+
+/* Every photograph whole, in its own shape, at one height until the screen is
+   too narrow for it. */
+.gal-card {
+  flex: 0 0 auto;
+  width: min(calc(var(--tall) * var(--ratio)), 82vw);
+  margin: 0;
+  scroll-snap-align: start;
+  translate: 100vw 0;
+}
+.gal-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.gal-card figcaption {
+  padding-top: 12px;
+  font-size: 14px;
+  line-height: 1.3;
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.25s var(--ease);
+}
+.room--open .gal-card { translate: 0 0; }
+.room--open .gal-card figcaption { opacity: 1; transition: opacity 0.5s var(--ease) 0.8s; }
+.room--moving .gal-card { transition: translate var(--pan); }
+
+/* The first card is the tile that was drifting past. */
+.gal-card:first-child { position: relative; z-index: 1; translate: none; }
+.gal-card:first-child img {
+  transform-origin: 0 0;
+  transform: var(--from, translateX(100vw));
+  filter: blur(var(--soft, 0));
+}
+.room--open .gal-card:first-child img { transform: none; filter: none; }
+.room--moving .gal-card:first-child img { transition: transform var(--pan), filter 0.7s var(--ease); }
+
+@media (max-width: 820px) {
+  /* hung from the top: a wide one is much shorter here, and would leave a hole
+     between itself and Back */
+  .gal-row { --tall: 56svh; align-items: flex-start; }
+}
+
+/* ── the load-in ──────────────────────────────────────────────────────────
+   useReveal toggles .show as the panel arrives, so the heading is the trigger
+   and its two halves are what actually move. The base .reveal fade is
+   cancelled here — otherwise the whole line fades as one block and there is
+   nothing left to choreograph. */
+html.js .about-line.reveal { opacity: 1; transform: none; transition: none; }
+
+.about-lead,
+.about-turn { display: block; }
+
+/* The plain half: the site's own reveal, unchanged. It arrives and stops. */
+html.js .about-lead {
+  opacity: 0;
+  transform: translateY(14px);
+  transition: opacity 0.72s var(--ease), transform 0.72s var(--ease);
+}
+html.js .about-line.show .about-lead { opacity: 1; transform: none; }
+
+/* The flair. A left-to-right wipe, so an italic serif word looks written
+   rather than faded in — the one gesture in the sentence that behaves like
+   handwriting. Negative insets on the other three sides stop the wipe clipping
+   the ascender on the 'l' and the descender on the 'z'. It waits for the first
+   line to land, so the two read as one sentence arriving in order rather than
+   two things happening at once. */
+html.js .about-turn {
+  font-style: italic;
+  clip-path: inset(-0.18em 102% -0.3em -0.08em);
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    clip-path 0.95s cubic-bezier(0.22, 0.72, 0.2, 1) 0.42s,
+    opacity 0.18s linear 0.42s,
+    transform 0.95s cubic-bezier(0.22, 0.72, 0.2, 1) 0.42s;
+}
+html.js .about-line.show .about-turn {
+  clip-path: inset(-0.18em -0.08em -0.3em -0.08em);
+  opacity: 1;
+  transform: none;
+}
+/* Without JavaScript nothing will ever add .show, so the italic must simply
+   be visible. */
+html:not(.js) .about-turn { font-style: italic; }
+
+@media (max-width: 820px) {
+  /* A phone viewport is a narrow slice of the strip, so the same eight tiles
+     want a longer cycle or two of them crowd the screen at once. --cyc drives
+     the travel as well, so the loop stays seamless. */
+  .mosaic { --cyc: 400vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Each of these has to out-specify the rule that starts it, or the animation
+     simply keeps running. This trap has bitten three times. */
+  .mosaic .mos-track,
+  .mosaic .mos-track[style] { animation: none; }
+
+  .about .about-open.show .about-arrow svg { animation: none; }
+  .room { --pan: 0s linear; }
+
+  html.js .about-line .about-lead,
+  html.js .about-line .about-turn,
+  html.js .about-line.show .about-lead,
+  html.js .about-line.show .about-turn {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+    transition: none;
+  }
+}

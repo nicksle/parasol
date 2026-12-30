@@ -4,9 +4,22 @@
  * project — no wheel handler, no touch handler, no key handler — and adding
  * one is how these sites become unusable. See docs/vertical-pager-skeleton.md. */
 
-html {
-  /* on the document root, not a nested container: a nested scroller breaks
-     find-in-page, browser scroll restoration and the address-bar hide on iOS */
+/* WHICH ELEMENT IS THE SNAP CONTAINER — declared on both, on purpose.
+ *
+ * body carries overflow-x: hidden (base.css). When <html>'s overflow is
+ * visible the body's overflow propagates to the viewport, and the viewport
+ * scroller can resolve to body rather than html — at which point
+ * scroll-snap-type, declared only on html, applies to an element that is not
+ * the scroller and silently does nothing. Chromium is forgiving about this;
+ * WebKit is not, which is why the site paged correctly in testing and scrolled
+ * loose on someone's iPhone. Declaring it on both means whichever one ends up
+ * being the scroll container carries the snap.
+ *
+ * It is still the DOCUMENT scroller either way, not a nested container: a
+ * nested scroller breaks find-in-page, browser scroll restoration and the
+ * address-bar hide on iOS. */
+html,
+body {
   scroll-snap-type: y mandatory;
   scroll-behavior: auto;
 }
@@ -48,6 +61,33 @@ html.intro-locked {
   scroll-snap-align: start;
   scroll-snap-stop: always;
   background: var(--paper);
+}
+
+/* A phone has the same panel to fit and a third of the height. The desktop
+   padding — a clear nav's worth at the top and 60px at the bottom — is a
+   sixth of an iPhone screen spent on nothing, so it comes down. Below this the
+   Join us panel overran its snap point by about 11px at 390x844, which is
+   exactly the kind of overrun nobody sees on a laptop and everybody sees on a
+   phone: the third doorway sits under the fold of a panel you cannot scroll
+   inside. */
+@media (max-width: 820px) {
+  .page { padding: calc(var(--nav-h) + 24px) 0 36px; }
+}
+
+/* And on a genuinely short screen — an SE, a phone in landscape — the content
+   does not fit however tight the paddings get, so stop pretending. The panel
+   keeps its landing point and gives up `always`, which is the same trade
+   .page--tall makes: a snap point you can flick past, rather than one you can
+   neither read to the bottom of nor leave.
+
+   `justify-content: flex-start` matters as much as the snap: centred content
+   taller than its box overflows equally in both directions, and the top half
+   goes up behind the nav where there is no way to reach it. */
+@media (max-height: 720px) and (max-width: 820px) {
+  .page {
+    scroll-snap-stop: normal;
+    justify-content: flex-start;
+  }
 }
 
 /* A panel taller than the viewport keeps its snap position but gives up
@@ -122,12 +162,21 @@ body {
 
 /* ── reduced motion ───────────────────────────────────────────────────── */
 
+/* REDUCED MOTION MUST NOT RELAX THE SNAP.
+ *
+ * This block used to drop to `proximity`, which was wrong, and is what made
+ * the site scroll through three panels in one swipe for anyone who has Reduce
+ * Motion switched on. Reduce Motion means do not ANIMATE; it does not mean do
+ * not paginate. Landing straight on a panel is *less* motion than gliding
+ * through several of them.
+ *
+ * What reduced motion should switch off is the smooth scrolling, and that is
+ * all this does now. The rail and the nav are real anchors, so the browser
+ * honours the preference for those jumps on its own. */
 @media (prefers-reduced-motion: reduce) {
   html,
-  html.is-ready {
-    /* proximity rather than mandatory: the panels still line up, but the
-       browser stops taking the scroll away from the person doing it */
-    scroll-snap-type: y proximity;
+  html.is-ready,
+  body {
     scroll-behavior: auto;
   }
 }

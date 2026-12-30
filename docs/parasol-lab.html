@@ -169,6 +169,20 @@
   }
   input[type=text]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
+  textarea {
+    font-family: var(--mono); font-size: 10.5px; line-height: 1.5;
+    color: var(--txt); background: var(--chrome); border: 1px solid var(--edge);
+    border-radius: 4px; padding: 8px; width: 100%; height: 84px;
+    margin-bottom: 8px; resize: vertical; white-space: pre; overflow-wrap: normal;
+  }
+  textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  code {
+    font-family: var(--mono); font-size: 10.5px;
+    color: var(--txt); background: var(--chrome-3);
+    border-radius: 3px; padding: 1px 4px;
+  }
+
   .swatchrow { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
   .swatchrow span { flex: 1; color: var(--dim); font-size: 11.5px; }
   input[type=color] {
@@ -524,9 +538,20 @@
     </fieldset>
 
     <fieldset style="border-bottom:none">
-      <legend>Constants</legend>
+      <legend>Port &middot; app/lib/introConfig.js</legend>
+
+      <textarea id="portIn" spellcheck="false" autocomplete="off"
+        placeholder="Paste app/lib/introConfig.js here"></textarea>
+      <div class="row" style="margin-bottom:8px">
+        <button id="portPaste">From clipboard</button>
+        <button id="portLoad">Load into lab</button>
+      </div>
+      <p class="hint" id="portMsg">Load first. It puts every control where the site already is, so you tune from what is shipping rather than from the lab's defaults &mdash; and it picks up the backdrop, the lockup lift and the comments, which the lab has no controls for but must not drop.</p>
+
+      <p class="hint">Then, when it looks right:</p>
       <pre id="out"></pre>
-      <button id="copy" style="width:100%">Copy for Parasol.jsx</button>
+      <button id="copy" style="width:100%">Copy introConfig.js</button>
+      <p class="hint">Paste over <code>app/lib/introConfig.js</code>, or leave it on the clipboard and run <code>npm run intro:apply</code> in the repo.</p>
     </fieldset>
   </div>
 </div>
@@ -1736,105 +1761,542 @@
 
   document.getElementById("rec").addEventListener("click", record);
 
-  function layoutBlock(name) {
+  /* ======================= port =========================================
+     The lab and the site share one source of truth: app/lib/introConfig.js.
+
+     Load reads a config in and puts every control where the site already is,
+     so tuning starts from what is shipping rather than from lab defaults.
+     Copy writes the whole module back out.
+
+     The round trip is lossless on purpose. Everything between exports — the
+     header, the long notes on LOCKUP and BACKDROP, a comment someone adds
+     next month — is captured verbatim on the way in and replayed on the way
+     out, and exports the lab has no controls for are carried through
+     untouched instead of being silently dropped.                          */
+
+  var KNOWN_EXPORTS = ["SHAPE", "RISE", "WORD", "ACT2", "TASSEL", "SHADE",
+                       "LOCKUP", "BACKDROP", "INK", "LAYOUTS", "BREAKPOINT"];
+
+  // Exports the lab does not draw. Held as source text, not parsed values,
+  // so their inline comments survive.
+  var PASSTHROUGH = ["LOCKUP", "BACKDROP", "BREAKPOINT"];
+
+  // What ships today, so a lab that has never imported still emits a
+  // complete, valid module.
+  var SHIPPED_RAW = {
+    LOCKUP: "{\n  lift: 32,\n}",
+    BACKDROP: "{\n  url: 'https://images.unsplash.com/photo-1727816563570-f94ae1bbd0ad?auto=format&fit=crop&w=2400&q=80',\n  start: 2.8,\n  dur: 1.2,\n  opacity: 0.9,  // < 1 keeps a little --field in the mix, tying it to the palette\n  scale: 1.06,   // starts slightly oversized and settles, so it arrives rather than appears\n}",
+    BREAKPOINT: "720"
+  };
+
+  var SHIPPED_GAP = {
+    SHAPE: "// Every value tuned in the geometry lab. Units are \"lab units\": the hero\n" +
+           "// viewBox is VIEWPORT.w wide, so everything scales with the viewport.\n" +
+           "//\n" +
+           "// Written by docs/parasol-lab.html. Tune there, port here — see\n" +
+           "// docs/intro-port.md.\n\n",
+    RISE: "\n\n",
+    WORD: "\n\n",
+    ACT2: "\n\n",
+    TASSEL: "\n\n",
+    SHADE: "\n\n",
+    LOCKUP: "\n\n/* The hero lockup: wordmark with the tagline hanging under it.\n\n" +
+            "   The camera centres the WORDMARK (see cyAt), which leaves the pair as a whole\n" +
+            "   sitting low, because the tagline hangs below and nothing balances it above.\n" +
+            "   `lift` raises the camera's resting point so the pair reads centred instead.\n\n" +
+            "   In CSS pixels, not viewBox units, deliberately — the tagline's own size and\n" +
+            "   gap are px clamps, so the space between them should not scale with the\n" +
+            "   viewport either. Raising this moves BOTH: the tagline is pinned to\n" +
+            "   --hero-word-baseline, which the camera moves.\n\n" +
+            "   32 is by eye. Exactly centring the pair means solving\n" +
+            "     lift = (gap + taglineHeight) / 2\n" +
+            "   which needs the tagline's rendered height — it lives in the hero's HTML, not\n" +
+            "   in this SVG. Turn this number rather than trusting the default. */\n",
+    BACKDROP: "\n\n/* The backdrop that crosses in behind the type during act two.\n\n" +
+              "   PLACEHOLDER. Photo by Valeria Kodra on Unsplash, free under the Unsplash\n" +
+              "   License (https://unsplash.com/license) — no attribution required, but it is\n" +
+              "   her picture, so: https://unsplash.com/photos/p2q-slsT1A4\n\n" +
+              "   Swap `url` for the real photograph when there is one. Anything works as long\n" +
+              "   as it is dark and warm; the scrim in styles.css assumes the type is the\n" +
+              "   lightest thing in frame.\n\n" +
+              "   `start` is deliberately LATER than ACT2.start: the parasol's gore fills are\n" +
+              "   opaque --field (they are the hidden-line removal), so if the photo arrived\n" +
+              "   with the parasol still on screen it would read as a green patch floating\n" +
+              "   over the picture. By 2.8s the parasol is most of the way gone. */\n",
+    INK: "\n\n",
+    LAYOUTS: "\n\n// Layout is the only thing that forks between viewports.\n",
+    BREAKPOINT: "\n\n"
+  };
+
+  var SHIPPED_TAIL = " // px; below this we use the mobile layout\n\n" +
+                     "export function layoutFor(widthPx) {\n" +
+                     "  return widthPx < BREAKPOINT ? LAYOUTS.mobile : LAYOUTS.desktop;\n" +
+                     "}\n";
+
+  // Live copies, replaced wholesale by a successful Load.
+  var portRaw = Object.assign({}, SHIPPED_RAW);
+  var portGap = Object.assign({}, SHIPPED_GAP);
+  var portTail = SHIPPED_TAIL;
+  var portExtra = [];        // [{name, gap, raw}] exports the lab does not know
+
+  /* ---------- reading a module, without eval ----------
+     A hand-rolled reader rather than `new Function`: the lab has to run
+     inside an artifact frame, where eval is not guaranteed, and a parser
+     that only understands this file's grammar cannot run anything.       */
+
+  function Reader(s) { this.s = s; this.i = 0; }
+
+  Reader.prototype.ws = function () {
+    var s = this.s;
+    for (;;) {
+      while (this.i < s.length && /\s/.test(s[this.i])) this.i++;
+      if (s[this.i] === "/" && s[this.i + 1] === "/") {
+        while (this.i < s.length && s[this.i] !== "\n") this.i++;
+        continue;
+      }
+      if (s[this.i] === "/" && s[this.i + 1] === "*") {
+        this.i += 2;
+        while (this.i < s.length && !(s[this.i] === "*" && s[this.i + 1] === "/")) this.i++;
+        this.i += 2;
+        continue;
+      }
+      return;
+    }
+  };
+
+  Reader.prototype.fail = function (why) {
+    var upto = this.s.slice(0, this.i);
+    throw new Error(why + " (line " + (upto.split("\n").length) + ")");
+  };
+
+  Reader.prototype.string = function () {
+    var quote = this.s[this.i++], v = "";
+    while (this.i < this.s.length) {
+      var c = this.s[this.i];
+      if (c === "\\") { v += this.s[this.i + 1]; this.i += 2; continue; }
+      if (c === quote) { this.i++; return v; }
+      v += c; this.i++;
+    }
+    this.fail("unterminated string");
+  };
+
+  Reader.prototype.object = function () {
+    this.i++;                       // {
+    var o = {};
+    for (;;) {
+      this.ws();
+      if (this.s[this.i] === "}") { this.i++; return o; }
+      var key;
+      if (this.s[this.i] === "'" || this.s[this.i] === '"') key = this.string();
+      else {
+        var m = /^[A-Za-z_$][\w$]*/.exec(this.s.slice(this.i));
+        if (!m) this.fail("expected a key");
+        key = m[0]; this.i += m[0].length;
+      }
+      this.ws();
+      if (this.s[this.i] !== ":") this.fail("expected ':' after " + key);
+      this.i++;
+      o[key] = this.value();
+      this.ws();
+      if (this.s[this.i] === ",") { this.i++; continue; }
+      if (this.s[this.i] === "}") { this.i++; return o; }
+      this.fail("expected ',' or '}' after " + key);
+    }
+  };
+
+  // Anything that is not an object or a string: read to the end of the value
+  // and try to make sense of it. A degree expression comes back as {deg}, a
+  // plain number as a number, anything else as {raw} and is replayed as-is.
+  Reader.prototype.scalar = function () {
+    var start = this.i, depth = 0;
+    while (this.i < this.s.length) {
+      var c = this.s[this.i];
+      if (c === "(" || c === "[") depth++;
+      else if (c === ")" || c === "]") { if (depth === 0) break; depth--; }
+      else if ((c === "," || c === "}") && depth === 0) break;
+      else if (c === ";" && depth === 0) break;
+      this.i++;
+    }
+    var t = this.s.slice(start, this.i).trim();
+    var d = /^\(?\s*(-?\d*\.?\d+)\s*\*\s*Math\.PI\s*\)?\s*\/\s*180\s*$/.exec(t);
+    if (d) return { deg: parseFloat(d[1]) };
+    if (/^-?\d*\.?\d+$/.test(t)) return parseFloat(t);
+    if (t === "true") return true;
+    if (t === "false") return false;
+    if (t === "null") return null;
+    if (t === "") this.fail("empty value");
+    return { raw: t };
+  };
+
+  Reader.prototype.value = function () {
+    this.ws();
+    var c = this.s[this.i];
+    if (c === "{") return this.object();
+    if (c === "'" || c === '"') return this.string();
+    return this.scalar();
+  };
+
+  function parseConfig(src) {
+    var re = /export\s+const\s+([A-Za-z_$][\w$]*)\s*=/g;
+    var m, found = [], prevEnd = 0;
+    while ((m = re.exec(src))) {
+      var rd = new Reader(src);
+      rd.i = m.index + m[0].length;
+      var vStart = rd.i;
+      rd.ws();
+      var rawStart = rd.i;
+      var value = rd.value();
+      var raw = src.slice(rawStart, rd.i);
+      var after = rd.i;
+      // swallow the semicolon so it lands outside the gap
+      var sc = /^\s*;/.exec(src.slice(after));
+      if (sc) after += sc[0].length;
+      found.push({
+        name: m[1],
+        gap: src.slice(prevEnd, m.index),
+        raw: raw,
+        value: value
+      });
+      prevEnd = after;
+      re.lastIndex = after;
+      void vStart;
+    }
+    if (!found.length) throw new Error("no `export const` blocks found");
+    return { exports: found, tail: src.slice(prevEnd) };
+  }
+
+  /* ---------- config -> lab ---------- */
+
+  function applyConfig(src) {
+    var parsed;
+    try { parsed = parseConfig(src); }
+    catch (err) { return { ok: false, msg: "Could not read that — " + err.message }; }
+
+    var by = {};
+    parsed.exports.forEach(function (e) { by[e.name] = e; });
+
+    if (!by.SHAPE || !by.RISE || !by.LAYOUTS) {
+      return { ok: false, msg: "That is not introConfig.js — no SHAPE, RISE or LAYOUTS export in it." };
+    }
+
+    var missing = [];
+    function grp(name) { return (by[name] && by[name].value) || {}; }
+    function num(o, key, dflt) {
+      var v = o[key];
+      if (typeof v === "number") return v;
+      missing.push(key); return dflt;
+    }
+    function deg(o, key, dflt) {
+      var v = o[key];
+      if (v && typeof v.deg === "number") return v.deg;
+      if (typeof v === "number") return v * 180 / Math.PI;   // written in radians
+      missing.push(key); return dflt;
+    }
+    function txt(o, key, dflt) {
+      var v = o[key];
+      if (typeof v === "string") return v;
+      missing.push(key); return dflt;
+    }
+
+    var SHAPE = grp("SHAPE"), RISE = grp("RISE"), WORD = grp("WORD");
+    var ACT2 = grp("ACT2"), TAS = grp("TASSEL"), SHADE = grp("SHADE"), INK = grp("INK");
+    var D = DEFAULTS;
+
+    var patch = {
+      ribs:  num(SHAPE, "ribs", D.ribs),
+      r:     num(SHAPE, "r", D.r),
+      h:     num(SHAPE, "h", D.h),
+      sag:   num(SHAPE, "sag", D.sag),
+      bulge: num(SHAPE, "bulge", D.bulge),
+      shaft: num(SHAPE, "shaft", D.shaft),
+      knob:  num(SHAPE, "knob", D.knob),
+      rise:  num(SHAPE, "knobRise", D.rise),
+      lw:    num(SHAPE, "lineW", D.lw),
+
+      tiltStart: deg(RISE, "tiltStart", D.tiltStart),
+      tilt:      deg(RISE, "tiltRest", D.tilt),
+      lift:      num(RISE, "lift", D.lift),
+      scale0:    num(RISE, "scale0", D.scale0),
+      riseDur:   num(RISE, "dur", D.riseDur),
+      spin0:     num(RISE, "spin0", D.spin0),
+      tau:       num(RISE, "spinTau", D.tau),
+      idle:      num(RISE, "spinIdle", D.idle),
+
+      wordText:  txt(WORD, "text", D.wordText),
+      wordStart: num(WORD, "start", D.wordStart),
+      wordDur:   num(WORD, "dur", D.wordDur),
+      wordTrack: num(WORD, "track", D.wordTrack),
+      cWord:     txt(WORD, "fill", D.cWord),
+
+      act2Start: num(ACT2, "start", D.act2Start),
+      act2Dur:   num(ACT2, "dur", D.act2Dur),
+      act2Fade:  num(ACT2, "parasolTo", D.act2Fade),
+      act2Spin:  num(ACT2, "exitSpin", D.act2Spin),
+
+      tasDensity: num(TAS, "perGore", D.tasDensity),
+      tasLen:     num(TAS, "len", D.tasLen),
+      tasSpread:  deg(TAS, "spread", D.tasSpread),
+      tasSwing:   deg(TAS, "swing", D.tasSwing),
+      tasVary:    num(TAS, "vary", D.tasVary),
+      tasLw:      num(TAS, "lineW", D.tasLw),
+
+      shadeAmt:   num(SHADE, "amount", D.shadeAmt),
+      lightAz:    deg(SHADE, "lightAz", D.lightAz),
+      lightEl:    deg(SHADE, "lightEl", D.lightEl),
+      insideDark: num(SHADE, "inside", D.insideDark),
+      cLit:       txt(SHADE, "lit", D.cLit),
+      cShade:     txt(SHADE, "shadow", D.cShade),
+
+      cLine: txt(INK, "line", D.cLine),
+      cBg:   txt(INK, "field", D.cBg)
+    };
+
+    // The wordmark font is CSS (--display), not config. Leave it alone.
+
+    var L = grp("LAYOUTS");
+    ["desktop", "mobile"].forEach(function (dv) {
+      var s = L[dv];
+      if (!s || typeof s !== "object") { missing.push("LAYOUTS." + dv); return; }
+      var dd = DEVICE_DEFAULTS[dv];
+      devices[dv] = {
+        heroW:        num(s, "viewportW", dd.heroW),
+        heroAspect:   num(s, "aspect", dd.heroAspect),
+        parasolScale: num(s, "parasolScale", dd.parasolScale),
+        wordSize:     num(s, "wordSize", dd.wordSize),
+        wordYStart:   num(s, "wordYStart", dd.wordYStart),
+        wordYEnd:     num(s, "wordYEnd", dd.wordYEnd),
+        act2Pad:      num(s, "act2Margin", dd.act2Pad)
+      };
+    });
+    LAYOUT_KEYS.forEach(function (k) { patch[k] = devices[device][k]; });
+
+    // Everything that is not a lab control rides through verbatim.
+    portGap = {};
+    portRaw = Object.assign({}, SHIPPED_RAW);
+    portExtra = [];
+    parsed.exports.forEach(function (e) {
+      portGap[e.name] = e.gap;
+      if (KNOWN_EXPORTS.indexOf(e.name) < 0) portExtra.push({ name: e.name, gap: e.gap, raw: e.raw });
+      else if (PASSTHROUGH.indexOf(e.name) >= 0) portRaw[e.name] = e.raw;
+    });
+    KNOWN_EXPORTS.forEach(function (nm) {
+      if (portGap[nm] == null) portGap[nm] = SHIPPED_GAP[nm];
+    });
+    portTail = parsed.tail;
+
+    var attach = typeof TAS.attach === "string" ? TAS.attach : DEFAULT_ATTACH;
+    tasAttach = attach;
+    document.getElementById("tasAttach").value = attach;
+
+    if (!showWord) {
+      showWord = true;
+      var wb = document.getElementById("wordOn");
+      wb.classList.add("on"); wb.textContent = "Show wordmark";
+    }
+
+    frozen = null;
+    var lb = document.getElementById("tLock");
+    lb.classList.remove("on"); lb.textContent = "Lock frame";
+
+    setAll(patch);
+
+    var carried = PASSTHROUGH.filter(function (nm) { return by[nm]; })
+      .concat(portExtra.map(function (x) { return x.name; }));
+
+    return {
+      ok: true,
+      missing: missing,
+      carried: carried,
+      msg: "Loaded. " + parsed.exports.length + " exports read; every control is now where the site is."
+    };
+  }
+
+  /* ---------- lab -> config ---------- */
+
+  function sm(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return "0";
+    if (Math.abs(n - Math.round(n)) < 1e-9) return String(Math.round(n));
+    return String(parseFloat(n.toFixed(4)));
+  }
+  // keeps a decimal point on whole numbers, so 1 stays 1.0
+  function dec(v) {
+    var n = Number(v);
+    if (Math.abs(n - Math.round(n)) < 1e-9) return n.toFixed(1);
+    return sm(n);
+  }
+  function rad(v) { return "(" + sm(v) + " * Math.PI) / 180"; }
+  function str(v) { return "'" + String(v).replace(/\\/g, "\\\\").replace(/'/g, "\\'") + "'"; }
+
+  // pairs are [key, value] or [key, value, trailing comment]
+  function obj(pairs, ind) {
+    var pad = ind || "  ";
+    return "{\n" + pairs.map(function (p) {
+      return pad + p[0] + ": " + p[1] + "," + (p[2] ? " " + p[2] : "");
+    }).join("\n") + "\n" + (ind ? ind.slice(2) : "") + "}";
+  }
+
+  function layoutBody(name) {
     var d = (name === device)
       ? { heroW: state.heroW, heroAspect: state.heroAspect, parasolScale: state.parasolScale,
           wordSize: state.wordSize, wordYStart: state.wordYStart, wordYEnd: state.wordYEnd,
           act2Pad: state.act2Pad }
       : devices[name];
-    return "const " + name.toUpperCase() + " = {\n" +
-           "  viewportW:    " + d.heroW + ",\n" +
-           "  aspect:       " + Number(d.heroAspect).toFixed(2) + ",\n" +
-           "  parasolScale: " + Number(d.parasolScale).toFixed(2) + ",\n" +
-           "  wordSize:     " + d.wordSize + ",\n" +
-           "  wordYStart:   " + d.wordYStart + ",\n" +
-           "  wordYEnd:     " + d.wordYEnd + ",\n" +
-           "  act2Margin:   " + d.act2Pad + "\n" +
-           "};";
+    return obj([
+      ["viewportW",    sm(d.heroW)],
+      ["aspect",       sm(d.heroAspect)],
+      ["parasolScale", dec(d.parasolScale)],
+      ["wordSize",     sm(d.wordSize)],
+      ["wordYStart",   sm(d.wordYStart)],
+      ["wordYEnd",     sm(d.wordYEnd)],
+      ["act2Margin",   sm(d.act2Pad)]
+    ], "    ");
+  }
+
+  function tasselBody() {
+    var pairs = [["attach", str(tasAttach)]];
+    if (tasAttach === "fringe") {
+      pairs.push(["perGore", sm(Math.round(state.tasDensity))]);
+    } else {
+      pairs.push(["every",   sm(Math.round(state.tasEvery))]);
+      pairs.push(["cord",    sm(state.tasCord)]);
+      pairs.push(["head",    sm(state.tasHead)]);
+      pairs.push(["strands", sm(state.tasStrands)]);
+    }
+    pairs.push(["len",    sm(state.tasLen)]);
+    pairs.push(["spread", rad(state.tasSpread)]);
+    pairs.push(["swing",  rad(state.tasSwing)]);
+    pairs.push(["vary",   sm(state.tasVary)]);
+    pairs.push(["lineW",  sm(state.tasLw)]);
+    return obj(pairs);
+  }
+
+  function bodyFor(name) {
+    if (PASSTHROUGH.indexOf(name) >= 0) return portRaw[name];
+    switch (name) {
+      case "SHAPE": return obj([
+        ["ribs",     sm(Math.round(state.ribs))],
+        ["r",        sm(state.r)],
+        ["h",        sm(state.h)],
+        ["sag",      sm(state.sag)],
+        ["bulge",    dec(state.bulge)],
+        ["shaft",    sm(state.shaft)],
+        ["knob",     sm(state.knob)],
+        ["knobRise", sm(state.rise)],
+        ["lineW",    sm(state.lw)]
+      ]);
+      case "RISE": return obj([
+        ["tiltStart", rad(state.tiltStart)],
+        ["tiltRest",  rad(state.tilt)],
+        ["lift",      sm(state.lift)],
+        ["scale0",    sm(state.scale0)],
+        ["dur",       sm(state.riseDur)],
+        ["spin0",     sm(state.spin0)],
+        ["spinTau",   sm(state.tau)],
+        ["spinIdle",  sm(state.idle)]
+      ]);
+      case "WORD": return obj([
+        ["text",  str(state.wordText)],
+        ["start", sm(state.wordStart)],
+        ["dur",   sm(state.wordDur)],
+        ["track", dec(state.wordTrack)],
+        ["fill",  str(state.cWord)]
+      ]);
+      case "ACT2": return obj([
+        ["start",     sm(state.act2Start)],
+        ["dur",       sm(state.act2Dur)],
+        ["parasolTo", dec(state.act2Fade)],
+        ["exitSpin",  sm(state.act2Spin), "// rev/s at the end"]
+      ]);
+      case "TASSEL": return tasselBody();
+      case "SHADE": return obj([
+        ["amount",  sm(state.shadeAmt)],
+        ["lightAz", rad(state.lightAz)],
+        ["lightEl", rad(state.lightEl)],
+        ["inside",  sm(state.insideDark)],
+        ["lit",     str(state.cLit)],
+        ["shadow",  str(state.cShade)]
+      ]);
+      case "INK": return obj([
+        ["line",  str(state.cLine)],
+        ["field", str(state.cBg)]
+      ]);
+      case "LAYOUTS": return "{\n  desktop: " + layoutBody("desktop") + ",\n" +
+                             "  mobile: " + layoutBody("mobile") + ",\n}";
+      default: return "null";
+    }
+  }
+
+  function emitConfig() {
+    var text = "";
+    KNOWN_EXPORTS.forEach(function (nm) {
+      text += (portGap[nm] == null ? SHIPPED_GAP[nm] : portGap[nm]);
+      text += "export const " + nm + " = " + bodyFor(nm) + ";";
+    });
+    portExtra.forEach(function (x) {
+      text += (x.gap || "\n\n") + "export const " + x.name + " = " + x.raw + ";";
+    });
+    text += portTail;
+    if (text.charAt(text.length - 1) !== "\n") text += "\n";
+    return text;
   }
 
   function writeOut() {
-    out.textContent =
-      "const RIBS  = " + state.ribs + ";\n" +
-      "const R     = " + state.r + ";\n" +
-      "const H     = " + state.h + ";\n" +
-      "const SAG   = " + state.sag.toFixed(1) + ";\n" +
-      "const BULGE = " + state.bulge.toFixed(2) + ";\n\n" +
-      "// tilt rides the same eased progress as y and scale\n" +
-      "const TILT_START = " + state.tiltStart + " * Math.PI / 180;\n" +
-      "const TILT_REST  = " + state.tilt + " * Math.PI / 180;\n" +
-      "const LIFT       = " + state.lift + ";\n" +
-      "const SCALE_0    = " + state.scale0.toFixed(2) + ";\n" +
-      "const RISE_DUR   = " + state.riseDur.toFixed(1) + ";\n" +
-      "const SPIN_0     = " + state.spin0.toFixed(1) + ";\n" +
-      "const SPIN_TAU   = " + state.tau.toFixed(2) + ";\n" +
-      "const SPIN_IDLE  = " + state.idle + ";\n\n" +
-      (showWord
-        ? "const WORD = {\n" +
-          "  text:    '" + state.wordText + "',\n" +
-          "  font:    \"" + state.wordFont + "\",\n" +
-          "  start:   " + state.wordStart.toFixed(2) + ",\n" +
-          "  dur:     " + state.wordDur.toFixed(2) + ",\n" +
-          "  track:   " + state.wordTrack.toFixed(2) + ",\n" +
-
-          "  fill:    '" + state.cWord + "'\n" +
-          "};\n" +
-          "// y = yStart + (yEnd - yStart) * easeOutCubic(q);  baseline is shaftEnd + size + y\n\n" +
-          "const ACT2 = {\n" +
-          "  start:    " + state.act2Start.toFixed(2) + ",\n" +
-          "  dur:      " + state.act2Dur.toFixed(2) + ",\n" +
-          "  parasolTo: " + state.act2Fade.toFixed(2) + ",\n" +
-          "  exitSpin: " + state.act2Spin.toFixed(2) + ",  // r/s at the end; " +
-            (state.act2Spin * state.act2Dur / 2).toFixed(2) + " turns total\n" +
-          "};\n" +
-          "// scale solved so the word ends act2Margin from each viewport edge:\n" +
-          "//   scale = (viewportW - 2*act2Margin) / naturalWordWidth\n" +
-          "// smoothstep(q); word scales about its optical centre (baseline - ascent/2)\n" +
-          "// parasol opacity goes on the GROUP, never the paths\n\n"
-        : "") +
-      "// const p = easeOutCubic(t / RISE_DUR);\n" +
-      "// const tilt = TILT_START + (TILT_REST - TILT_START) * p;\n\n" +
-      "const TASSEL = " + (tasAttach === "none" ? "null" :
-        "{\n" +
-        "  attach:  '" + tasAttach + "',\n" +
-        (tasAttach === "fringe"
-          ? "  perGore: " + Math.round(state.tasDensity) + ",\n"
-          : "  every:   " + Math.round(state.tasEvery) + ",\n" +
-            "  cord:    " + state.tasCord.toFixed(2) + ",\n" +
-            "  head:    " + state.tasHead + ",\n" +
-            "  strands: " + state.tasStrands + ",\n") +
-        "  len:     " + state.tasLen + ",\n" +
-        "  spread:  " + state.tasSpread + " * Math.PI / 180,\n" +
-        "  swing:   " + state.tasSwing + " * Math.PI / 180,\n" +
-        "  vary:    " + state.tasVary.toFixed(2) + ",\n" +
-        "  lineW:   " + state.tasLw.toFixed(2) + "\n" +
-        "}") + ";\n" +
-      "// swing scales with the live spin rate, so they splay open and drop as it slows\n" +
-      "// vary is seeded on the rib index, never on the angle, or it flickers\n\n" +
-      "// size, Y and act-two width are per viewport \u2014 see the two blocks below\n" +
-      layoutBlock("desktop") + "\n\n" + layoutBlock("mobile") + "\n\n" +
-      "/* --line-w: " + state.lw + "px;  --line: " + state.cLine + ";  fill: " + state.cBg + "; */" +
-      (state.shadeAmt > 0
-        ? "\n\nconst SHADE = {\n" +
-          "  amount:  " + state.shadeAmt.toFixed(2) + ",\n" +
-          "  lightAz: " + state.lightAz + " * Math.PI / 180,\n" +
-          "  lightEl: " + state.lightEl + " * Math.PI / 180,\n" +
-          "  inside:  " + state.insideDark.toFixed(2) + ",\n" +
-          "  lit:     '" + state.cLit + "',\n" +
-          "  shadow:  '" + state.cShade + "'\n" +
-          "};\n" +
-          "// normal at azimuth m = (H*cos m, R, H*sin m), normalised\n" +
-          "// facing = n.y*sin(tilt) + n.z*cos(tilt);  facing < 0 means underside"
-        : "");
+    out.textContent = emitConfig();
   }
 
+  /* ---------- wiring ---------- */
+
+  var portMsg = document.getElementById("portMsg");
+  var portIn = document.getElementById("portIn");
+
+  function say(text, kind) {
+    portMsg.textContent = text;
+    portMsg.className = "hint" + (kind ? " " + kind : "");
+  }
+
+  document.getElementById("portLoad").addEventListener("click", function () {
+    var src = portIn.value.trim();
+    if (!src) { say("Paste the contents of app/lib/introConfig.js into the box first.", "warn"); return; }
+
+    var res = applyConfig(src);
+    if (!res.ok) { say(res.msg, "warn"); return; }
+
+    var notes = [res.msg];
+    if (res.carried.length) notes.push("Carried through untouched: " + res.carried.join(", ") + ".");
+    if (res.missing.length) {
+      notes.push("Not found, so left at the lab default: " + res.missing.join(", ") + ".");
+      say(notes.join(" "), "warn");
+    } else {
+      say(notes.join(" "));
+    }
+    if (tasAttach !== "fringe") {
+      say(portMsg.textContent + " Note: the site's geometry only draws fringe tassels — " +
+          "attach is '" + tasAttach + "', which parasolGeometry.js will ignore.", "warn");
+    }
+  });
+
+  document.getElementById("portPaste").addEventListener("click", function (e) {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      say("This browser will not hand a page the clipboard. Paste into the box by hand.", "warn");
+      return;
+    }
+    navigator.clipboard.readText().then(function (t) {
+      portIn.value = t;
+      say("Pasted " + t.length + " characters. Press Load.");
+    }).catch(function () {
+      say("Clipboard read was refused. Paste into the box by hand.", "warn");
+    });
+  });
+
   document.getElementById("copy").addEventListener("click", function (e) {
+    var label = "Copy introConfig.js";
     navigator.clipboard.writeText(out.textContent).then(function () {
-      e.target.textContent = "Copied";
-      setTimeout(function () { e.target.textContent = "Copy for Parasol.jsx"; }, 1200);
+      e.target.textContent = "Copied — npm run intro:apply";
+      setTimeout(function () { e.target.textContent = label; }, 2200);
     }).catch(function () {
       e.target.textContent = "Select the block above";
-      setTimeout(function () { e.target.textContent = "Copy for Parasol.jsx"; }, 1800);
+      setTimeout(function () { e.target.textContent = label; }, 1800);
     });
   });
 

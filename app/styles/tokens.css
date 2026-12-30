@@ -15,6 +15,7 @@
   --muted:  #7b736a;
   --rule:   rgba(23, 20, 18, 0.14);
   --accent: #b4462f;
+  --green:  #123A2C;        /* the wordmark by day, and headings on paper */
 
   /* ornament */
   --brass:     #B08D4F;     /* hairlines and rules — never fills */
@@ -30,4 +31,35 @@
   --line-w: 1.5px;
   --nav-h: 64px;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+/* ── the hero, by day and by night ────────────────────────────────────────
+   Night is the default and what a page without JavaScript gets. Day is set on
+   <html> before first paint, while the sun is up over the restaurant: see
+   lib/light.js. The panels below the hero are paper at any hour. */
+:root {
+  --hero-text:   color-mix(in srgb, var(--paper) 74%, transparent);
+  --hero-accent: var(--brass-lit);
+  --hero-hover:  var(--paper);
+  /* over the photograph, under the type */
+  --scrim:
+    radial-gradient(125% 95% at 50% 50%, rgba(7, 25, 19, 0.3) 0%, rgba(7, 25, 19, 0.78) 100%),
+    linear-gradient(rgba(12, 38, 32, 0.42), rgba(12, 38, 32, 0.42));
+}
+html[data-light="day"] {
+  --field: #F0E9D8;
+  --word:  #123A2C;
+  --hero-text:   #1C3328;
+  --hero-accent: #4A3508;
+  --hero-hover:  #123A2C;
+  /* Sun through glass: brightest behind the name, and along the edges wherever
+     there is small type. The roof is all fine stripes and would eat it otherwise. */
+  --scrim:
+    radial-gradient(46% 30% at 100% 0%, rgba(248, 243, 230, 0.72) 25%, rgba(248, 243, 230, 0) 100%),
+    radial-gradient(46% 34% at 0% 100%, rgba(248, 243, 230, 0.6) 30%, rgba(248, 243, 230, 0) 100%),
+    radial-gradient(46% 34% at 100% 100%, rgba(248, 243, 230, 0.66) 30%, rgba(248, 243, 230, 0) 100%),
+    radial-gradient(22% 20% at 50% 100%, rgba(248, 243, 230, 0.6) 30%, rgba(248, 243, 230, 0) 100%),
+    radial-gradient(70% 42% at 50% 56%, rgba(248, 243, 230, 0.5) 0%, rgba(248, 243, 230, 0) 100%),
+    linear-gradient(rgba(248, 243, 230, 0.44), rgba(248, 243, 230, 0.44));
+  --photo-filter: brightness(1.12) saturate(1.2);
 }

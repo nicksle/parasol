@@ -8,11 +8,16 @@
   },
   "scripts": {
     "dev": "react-router dev",
+    "images": "python3 scripts/derive-images.py",
+    "prebuild": "node scripts/sync-feed.mjs",
     "build": "react-router build",
     "postbuild": "node scripts/pages-layout.mjs && node scripts/check-budgets.mjs",
     "serve": "vite preview --outDir build/client",
     "typecheck": "tsc --noEmit",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/intro-config.mjs check && node scripts/verify.mjs",
+    "intro:copy": "node scripts/intro-config.mjs copy",
+    "intro:apply": "node scripts/intro-config.mjs apply",
+    "intro:check": "node scripts/intro-config.mjs check"
   },
   "dependencies": {
     "isbot": "^5",

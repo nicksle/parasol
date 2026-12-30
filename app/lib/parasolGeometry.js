@@ -41,8 +41,8 @@ function vary(seed, amount) {
    looking at the underside, which is lit mostly by light coming THROUGH the
    fabric rather than falling on it.                                          */
 
-function shadeFor(m, sinT, cosT) {
-  if (SHADE.amount <= 0) return INK.field;
+function shadeFor(m, sinT, cosT, pal) {
+  if (pal.shade <= 0) return pal.field;
 
   let nx = SHAPE.h * Math.cos(m);
   let ny = SHAPE.r;
@@ -62,9 +62,9 @@ function shadeFor(m, sinT, cosT) {
   if (inside) lam = Math.max(0, -lam) * 0.4 + Math.max(0, lam) * 0.55;
   lam = Math.max(0, Math.min(1, lam));
 
-  let base = mix(SHADE.shadow, SHADE.lit, lam);
-  if (inside) base = mix(base, SHADE.shadow, SHADE.inside);
-  return mix(INK.field, base, SHADE.amount);
+  let base = mix(pal.shadow, pal.lit, lam);
+  if (inside) base = mix(base, pal.shadow, SHADE.inside);
+  return mix(pal.field, base, pal.shade);
 }
 
 /* ---------- fringe ---------- */
@@ -112,7 +112,9 @@ function fringeD(p, a, step, sinT, cosT, sw, i) {
    Returns one depth-sorted list. Gores carry a fill; fringe carries none.
    They share the sort so a far hem ends up behind the canopy.                */
 
-export function buildParasol(tilt, spin, swing) {
+const NIGHT = { field: INK.field, lit: SHADE.lit, shadow: SHADE.shadow, shade: SHADE.amount };
+
+export function buildParasol(tilt, spin, swing, pal = NIGHT) {
   const sinT = Math.sin(tilt);
   const cosT = Math.cos(tilt);
   const { r: R, h: H, ribs: N } = SHAPE;
@@ -144,7 +146,7 @@ export function buildParasol(tilt, spin, swing) {
       )} Q ${cx.toFixed(2)} ${cy.toFixed(2)} ${x2.toFixed(2)} ${y2.toFixed(
         2
       )} Z`,
-      fill: shadeFor(m, sinT, cosT),
+      fill: shadeFor(m, sinT, cosT, pal),
       w: SHAPE.lineW,
       depth: Math.sin(m),
     });

@@ -164,6 +164,7 @@ Enforce these in CI.
 | --- | --- |
 | JS: framework, gzipped | 110 kB |
 | JS: application, gzipped | 25 kB |
+| JS: on demand (the ivy), gzipped | 10 kB |
 | CSS, gzipped | 20 kB |
 | **Images, per panel** | **200 kB, and one LCP-eligible image per route** |
 | **Video, per panel** | **2.5 MB, poster required, `preload="none"`** |

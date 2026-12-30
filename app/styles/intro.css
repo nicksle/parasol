@@ -15,6 +15,19 @@
    existence — and drops behind the site, which fades in over it. */
 .intro--behind { z-index: 0; pointer-events: none; }
 
+/* Handed over, the wordmark is page content, so it scrolls like page content:
+   it rides up with the tagline as the next panel arrives, while the photograph
+   stays where it is. Nothing here is scripted. `absolute` puts this layer in the
+   document and the browser moves it, in step with everything else on the page.
+   svh for the same reason the panels use it — see pager.css. */
+.intro--behind {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+  background: none;
+}
+.intro--behind .intro-backdrop { position: fixed; }
+
 /* The photograph that crosses in during act two. Opacity and scale are driven
    per-frame from the rAF loop; everything else lives here. The ::after scrim
    rides the same fade, so the picture never arrives un-scrimmed: hairline
@@ -25,6 +38,8 @@
   z-index: 0;
   background-size: cover;
   background-position: center;
+  transition: background-image 1.2s linear;  /* at sunset, where supported */
+  filter: var(--photo-filter, none);
   opacity: 0;
   transform: scale(1.06);
   will-change: opacity, transform;
@@ -34,10 +49,14 @@
   content: "";
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(125% 95% at 50% 50%, rgba(7, 25, 19, 0.3) 0%, rgba(7, 25, 19, 0.78) 100%),
-    linear-gradient(rgba(12, 38, 32, 0.42), rgba(12, 38, 32, 0.42));
+  background: var(--scrim);  /* tokens.css: one for day, one for night */
 }
+
+/* The ivy, one layer either side of the wordmark. Placed and sized from
+   lib/ivy.js, which measures where the letters landed. */
+.ivy { position: absolute; pointer-events: none; }
+.ivy--back  { z-index: 0; }
+.ivy--front { z-index: 2; }
 
 /* the type has to sit above the photograph */
 .intro-stage {
@@ -48,7 +67,7 @@
   height: 100%;
 }
 
-.intro-word { font-family: var(--display); font-weight: 400; }
+.intro-word { font-family: var(--display); font-weight: 400; transition: fill 1.2s linear; }
 
 .parasol path { stroke-linejoin: round; }
 

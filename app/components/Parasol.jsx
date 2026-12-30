@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
 import { buildParasol, swingFor } from '../lib/parasolGeometry.js';
-import { SHAPE, RISE, INK } from '../lib/introConfig.js';
+import { PALETTES } from '../lib/light.js';
+import { SHAPE, RISE } from '../lib/introConfig.js';
 
 /**
  * A line-drawing parasol: a real cone projected to 2D.
@@ -18,7 +19,7 @@ import { SHAPE, RISE, INK } from '../lib/introConfig.js';
  *    the fills go translucent, the hidden ribs show through, and the drawing
  *    falls apart exactly as it exits.
  */
-const Parasol = forwardRef(function Parasol({ maxItems = 40 }, ref) {
+const Parasol = forwardRef(function Parasol({ maxItems = 40, palette = PALETTES.night }, ref) {
   const groupRef = useRef(null);
   const shaftRef = useRef(null);
   const knobStemRef = useRef(null);
@@ -33,7 +34,7 @@ const Parasol = forwardRef(function Parasol({ maxItems = 40 }, ref) {
 
   useImperativeHandle(ref, () => ({
     setFrame({ tilt, spin, rate, y = 0, scale = 1, opacity = 1 }) {
-      const g = buildParasol(tilt, spin, swingFor(rate, RISE.spin0));
+      const g = buildParasol(tilt, spin, swingFor(rate, RISE.spin0), palette);
 
       groupRef.current.setAttribute(
         'transform',
@@ -69,7 +70,7 @@ const Parasol = forwardRef(function Parasol({ maxItems = 40 }, ref) {
         x1="0"
         x2="0"
         fill="none"
-        stroke={INK.line}
+        stroke={palette.line}
         strokeWidth={SHAPE.lineW}
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
@@ -79,7 +80,7 @@ const Parasol = forwardRef(function Parasol({ maxItems = 40 }, ref) {
         x1="0"
         x2="0"
         fill="none"
-        stroke={INK.line}
+        stroke={palette.line}
         strokeWidth={SHAPE.lineW}
         strokeLinecap="round"
         vectorEffect="non-scaling-stroke"
@@ -89,7 +90,7 @@ const Parasol = forwardRef(function Parasol({ maxItems = 40 }, ref) {
         cx="0"
         r={SHAPE.knob}
         fill="none"
-        stroke={INK.line}
+        stroke={palette.line}
         strokeWidth={SHAPE.lineW}
         vectorEffect="non-scaling-stroke"
       />
@@ -99,7 +100,7 @@ const Parasol = forwardRef(function Parasol({ maxItems = 40 }, ref) {
           ref={(el) => {
             pathRefs.current[i] = el;
           }}
-          stroke={INK.line}
+          stroke={palette.line}
           strokeLinejoin="round"
           strokeLinecap="round"
           vectorEffect="non-scaling-stroke"

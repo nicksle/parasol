@@ -1,64 +1,60 @@
-/* Placeholder copy. Palette and type are real; the words are stand-ins. */
+/* The home page — four panels, and the footer PageView puts under them.
+ *
+ * It was six: Home, Join us, About, Menu, Visit, Reserve. The three that are
+ * gone are not deleted, they are unlisted — `drinks`, `facts` and `reserve`
+ * are still section kinds with components and styles, and re-adding one is
+ * an entry in this array. What is gone is the claim: hours, an address, a
+ * reservation form and a drinks list that were all invented, sitting on a page
+ * shown to the person who actually knows those answers.
+ *
+ * What is left is what the site can currently stand behind — the room, the
+ * three services, and the menus, which come from Mise and are real data even
+ * while the catalog behind them is a mock. Contact came back in December 2026,
+ * with the real answers this time: see content/visit.ts.
+ *
+ * Copy is still placeholder except where marked. Palette, type and photography
+ * are real decisions; the words are stand-ins. */
 
 import type { Door, Page } from "../types";
-import { drinkMenu } from "../source";
+import { photo } from "../media";
+import { SERVICE_COPY } from "../menus";
+import { MOSAIC } from "../mosaic";
+import { ADDRESS, HOURS_SHORT, LINKS } from "../visit";
 
-/* PLACEHOLDER photography, all free under the Unsplash License and hotlinked,
- * the same way the old build did it. Swap `src` for the real shoot — the ratio
- * fields are what keep the layout from jumping, so update them together.
- *   brunch  Colin Michel                     unsplash.com/photos/rMXsuun3CuQ
- *   happy   David Todd McCarty               unsplash.com/photos/DQTlMrN-MiQ
- *   dinner  Ambitious Studio | Rick Barrett  unsplash.com/photos/4GNyMaoOV8c */
-const SHOT = "https://images.unsplash.com/";
-const OPTS = "auto=format&fit=crop&q=75";
+/* Name and hours come from SERVICE_COPY — the same table the menu sheet reads
+   — so a doorway and the menu it opens cannot disagree about when the service
+   runs. Only the sentence and the link label are the doorway's own.
+
+   The photographs are art-directed to the services rather than picked at
+   random, and each door has one of its own: morning light, then a poured
+   glass, then an evening room. The panel reads as one day getting later as
+   your eye crosses it. */
+function door(slug: string, image: string, line: string, go: string): Door {
+  const copy = SERVICE_COPY[slug];
+  if (!copy) throw new Error(`No editorial copy for the "${slug}" service.`);
+  return { slug, name: copy.name, when: copy.when, line, go, image: photo(image) };
+}
 
 export const DOORS: Door[] = [
-  {
-    slug: "brunch",
-    name: "Brunch",
-    when: "Sat & Sun · 10 – 2",
-    line: "Eggs, a great deal of citrus, and the good bread while it lasts.",
-    go: "See the brunch menu",
-    image: {
-      src: `${SHOT}photo-1621523133136-cea844f32bdf?${OPTS}`,
-      alt: "A brunch table in morning light",
-      width: 1600,
-      height: 1067,
-      credit: "Colin Michel",
-    },
-  },
-  {
-    slug: "happy-hour",
-    name: "Happy Hour",
-    when: "Tue – Fri · 4.30 – 6",
-    line: "Half-price oysters and a short list of cold things, counter only.",
-    go: "See what’s pouring",
-    image: {
-      src: `${SHOT}photo-1755633128332-269b5ccac6fd?${OPTS}`,
-      alt: "Oysters and a glass at the counter",
-      width: 1600,
-      height: 1067,
-      credit: "David Todd McCarty",
-    },
-  },
-  {
-    slug: "dinner",
-    name: "Dinner",
-    when: "Tue – Sat · from 5.30",
-    line: "Five courses, written that afternoon and cooked over the fire.",
-    go: "See the menu",
-    image: {
-      src: `${SHOT}photo-1706011465964-7a226eea129a?${OPTS}`,
-      alt: "A dining room at dinner service",
-      width: 1600,
-      height: 1067,
-      credit: "Ambitious Studio | Rick Barrett",
-    },
-  },
+  door(
+    "brunch",
+    "daytime-conservatory",
+    "Borek and croissants from open, then salads, sandwiches and a burger.",
+    "See the daytime menu",
+  ),
+  door(
+    "happy-hour",
+    "happy-hour-counter",
+    "Half-price oysters and a short list of cold things, counter only.",
+    "See what’s pouring",
+  ),
+  door(
+    "dinner",
+    "dinner-room",
+    "Five courses, written that afternoon and cooked over the fire.",
+    "See the menu",
+  ),
 ];
-
-const ADDRESS = ["000 Street Name", "San Francisco, CA"];
-const HOURS = ["Tue–Sat · 5–10pm", "Sun · 10am–2pm", "Mon · closed"];
 
 export function home(): Page {
   return {
@@ -66,20 +62,26 @@ export function home(): Page {
     path: "/",
     title: "Parasol — a California bistrobar in San Francisco",
     description:
-      "A California bistrobar with a touch of the Mediterranean. Brunch on weekends, happy hour Tuesday to Friday, dinner Tuesday to Saturday.",
+      "A California bistrobar with a touch of the Mediterranean, in the room on the corner of Market and Noe. Daytime, happy hour and dinner.",
     intro: true,
+    /* The card is named rather than found. Neither of the two panels with
+       photography has a single representative one — the doorways have three
+       and the carousel has eight — so the choice is editorial: the glasshouse,
+       because the building is the argument. */
+    card: photo("room-glasshouse"),
     sections: [
       {
         kind: "hero",
         id: "hero",
         label: "Home",
         heading: "Parasol",
-        tagline: "A California bistrobar with a touch of the Mediterranean",
+        /* Broken by meaning, not by whatever fits: \n is the line break. */
+        tagline: "A California bistrobar\nwith a touch of the Mediterranean",
         address: ADDRESS,
-        hours: HOURS,
+        hours: HOURS_SHORT,
         links: [
-          { label: "Reserve", to: "#reserve" },
-          { label: "View our offerings", to: "#menu" },
+          { label: "Reservations", to: LINKS.reserve },
+          { label: "View offerings", to: "#join-us" },
         ],
       },
       {
@@ -87,52 +89,26 @@ export function home(): Page {
         id: "join-us",
         label: "Join us",
         eyebrow: "01 — Join us for",
-        heading: "Three ways in",
+        /* Screen-reader only: the three door names ARE the heading visually,
+           and a fourth line above them would be a label for a thing that is
+           already labelled. */
+        heading: "Join us for",
         doors: DOORS,
       },
       {
-        kind: "prose",
+        kind: "mosaic",
         id: "about",
-        label: "About",
-        eyebrow: "02 — About",
-        heading: "Placeholder headline about the restaurant.",
-        body: [
-          "Two or three sentences of copy go here. Enough to set the tone without saying much. Replace all of this later.",
-        ],
+        label: "The room",
+        heading: { lead: "a Castro institution,", turn: "revitalized" },
+        open: "See the room",
+        tiles: MOSAIC,
       },
       {
-        kind: "drinks",
-        id: "menu",
-        label: "Menu",
-        eyebrow: "03 — Menu",
-        heading: "Drinks",
-        /* Forty-one drinks do not fit in a viewport. Under the old build the
-           list scrolled inside the panel — a nested scroll container inside a
-           snap container, which is the pattern the skeleton now warns about.
-           This panel simply runs long instead, and drops
-           `scroll-snap-stop: always` so a flick can carry through it. */
-        tall: true,
-        menu: drinkMenu(),
-      },
-      {
-        kind: "facts",
-        id: "visit",
-        label: "Visit",
-        eyebrow: "04 — Visit",
-        heading: "Hours & location",
-        columns: [
-          { heading: "Hours", lines: HOURS },
-          { heading: "Address", lines: ADDRESS },
-        ],
-      },
-      {
-        kind: "reserve",
-        id: "reserve",
-        label: "Reserve",
-        eyebrow: "05 — Reserve",
-        heading: "Book a table",
-        cta: { label: "Reservations", href: "mailto:hello@parasol.example" },
-        email: "hello@parasol.example",
+        kind: "contact",
+        id: "contact",
+        label: "Contact",
+        heading: "Pull up a chair.",
+        body: "Coffee, dinner, cocktails, and good company.",
       },
     ],
   };

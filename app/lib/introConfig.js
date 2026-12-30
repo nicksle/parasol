@@ -69,22 +69,25 @@ export const SHADE = {
    viewport either. Raising this moves BOTH: the tagline is pinned to
    --hero-word-baseline, which the camera moves.
 
-   32 is by eye. Exactly centring the pair means solving
-     lift = (gap + taglineHeight) / 2
-   which needs the tagline's rendered height — it lives in the hero's HTML, not
-   in this SVG. Turn this number rather than trusting the default. */
+   The lift is now measured from the tagline itself (measureLockup in
+   Intro.jsx), so changing its size, gap or line count keeps the pair centred.
+   This number is only the fallback for a page with no tagline to measure. */
 export const LOCKUP = {
   lift: 32,
 };
 
 /* The backdrop that crosses in behind the type during act two.
 
-   PLACEHOLDER. Photo by Valeria Kodra on Unsplash, free under the Unsplash
-   License (https://unsplash.com/license) — no attribution required, but it is
-   her picture, so: https://unsplash.com/photos/p2q-slsT1A4
+   PLACEHOLDER, and LOCAL. It used to be hotlinked from Unsplash, which works
+   right up until it does not: a pitch opened on bad wifi, or a photo ID
+   retired upstream, and the first thing anyone sees is the wordmark on an
+   empty green field. It is now one of the same photographs the carousel uses,
+   out of public/img — the glasshouse at dusk, which is both dark and warm and
+   is also, usefully, the room.
 
-   Swap `url` for the real photograph when there is one. Anything works as long
-   as it is dark and warm; the scrim in styles.css assumes the type is the
+   Swap the name for the real photograph when there is one: put it in media/,
+   run `npm run images`, and change the string. Anything works as long as it is
+   dark and warm; the scrim in styles/intro.css assumes the type is the
    lightest thing in frame.
 
    `start` is deliberately LATER than ACT2.start: the parasol's gore fills are
@@ -92,7 +95,10 @@ export const LOCKUP = {
    with the parasol still on screen it would read as a green patch floating
    over the picture. By 2.8s the parasol is most of the way gone. */
 export const BACKDROP = {
-  url: 'https://images.unsplash.com/photo-1727816563570-f94ae1bbd0ad?auto=format&fit=crop&w=2400&q=80',
+  /* BASE_URL, not a bare path: GitHub Pages serves this site from /parasol/,
+     and a root-relative URL there is a 404 on the one screen nobody would
+     think to check. */
+  url: `${import.meta.env.BASE_URL}img/room-glasshouse-dusk-1600.jpg`,
   start: 2.8,
   dur: 1.2,
   opacity: 0.9,  // < 1 keeps a little --field in the mix, tying it to the palette

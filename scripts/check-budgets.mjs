@@ -21,7 +21,10 @@ const KB = 1024;
 
 const BUDGETS = {
   "JS: framework": 110 * KB,
-  "JS: application": 25 * KB,
+  /* 25 until December 2026: the room gallery is 2 of these, Contact and the
+     footer 1. */
+  "JS: application": 28 * KB,
+  "JS: on demand": 10.5 * KB,
   CSS: 20 * KB,
 };
 
@@ -30,12 +33,15 @@ const BUDGETS = {
    look at it on purpose. */
 const FRAMEWORK = /^(entry\.client|jsx-runtime|manifest)-/;
 
+/* Fetched after the page is up and never waited on: the hero's ivy. */
+const ON_DEMAND = /^ivy-/;
+
 const gz = (file) => gzipSync(readFileSync(join(ASSETS, file))).length;
 const kb = (n) => `${(n / KB).toFixed(1)} kB`;
 
 const files = readdirSync(ASSETS).filter((f) => statSync(join(ASSETS, f)).isFile());
 
-const totals = { "JS: framework": 0, "JS: application": 0, CSS: 0 };
+const totals = { "JS: framework": 0, "JS: application": 0, "JS: on demand": 0, CSS: 0 };
 const detail = [];
 
 for (const file of files) {
@@ -45,7 +51,9 @@ for (const file of files) {
     ? "CSS"
     : FRAMEWORK.test(file)
       ? "JS: framework"
-      : "JS: application";
+      : ON_DEMAND.test(file)
+        ? "JS: on demand"
+        : "JS: application";
   totals[bucket] += size;
   detail.push({ file, bucket, size });
 }

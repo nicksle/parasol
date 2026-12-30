@@ -13,7 +13,6 @@
 import type { Drink, DrinkSection, Page } from "./types";
 import rawMenu from "./data/menu.json";
 import { home } from "./pages/home";
-import { brunch, dinner, happyHour } from "./pages/services";
 
 /* ── drinks ──────────────────────────────────────────────────────────────
    Square's shape stops here. Everything below the translation speaks the
@@ -108,7 +107,9 @@ export function drinkMenu(): DrinkSection[] {
 
 /* ── pages ───────────────────────────────────────────────────────────── */
 
-const PAGES: Page[] = [home(), brunch(), happyHour(), dinner()];
+/* One page. The three service routes are parked — see
+   legacy/2026-09-06-service-routes/README.md. */
+const PAGES: Page[] = [home()];
 
 export async function getPage(path: string): Promise<Page> {
   const page = PAGES.find((p) => p.path === path);

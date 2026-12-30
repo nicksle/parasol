@@ -1,0 +1,355 @@
+/* ── the menu sheet ───────────────────────────────────────────────────────
+   Hash-routed (#menu/brunch, #menu/happy-hour, #menu/dinner) and rendered OVER
+   the Join us panel rather than replacing it — the panel stays mounted
+   underneath at its scroll position, the same idea as .intro--behind.
+
+   A sheet from the bottom, not a page from the side. Three reasons:
+
+   ONE AXIS. The site is a vertical pager — scroll-snap on y, dots down the
+   right edge. A menu flying in from the right introduced a second axis nothing
+   else on the site used, so opening a menu read as GOING somewhere rather than
+   as OPENING something.
+
+   IT KEEPS THE PLACE. A menu is a detail view of the panel that launched it. A
+   sheet that stops short of the top leaves a band of that panel visible behind
+   the scrim, which says "more about this".
+
+   IT DELETES A HACK. The old version transformed .site to push it left — and a
+   transformed ancestor becomes the containing block for its position:fixed
+   descendants, so the nav and the rail snapped to the top of the document the
+   instant it landed. The fix was to fade them out in 160ms before anyone saw.
+   The page is not transformed now; both simply stay where they are and dim behind
+   the scrim, and that whole workaround is gone. */
+
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  /* The scrim carries the fade, so the layer itself stays at full opacity —
+     otherwise the sheet would fade in as well as rise, which reads as two
+     animations disagreeing about how long they take. */
+  background: transparent;
+  overflow: clip;                      /* the card waits below the bottom edge */
+  overscroll-behavior: contain;
+  /* These are the CLOSING timings; .sheet--in has the opening ones. Leaving is
+     quicker than arriving. Visibility waits for the card to be gone. The card
+     stays mounted for LEAVE_MS in MenuSheet.tsx — keep the two in step. */
+  transition: background 0.4s var(--ease), visibility 0s 0.42s;
+}
+/* Closed, it must be unreachable AND must not add scrollable area to the snap
+   container. visibility does both; opacity alone does neither. */
+.sheet:not(.sheet--in) { visibility: hidden; pointer-events: none; }
+.sheet--in {
+  visibility: visible;
+  background: color-mix(in srgb, var(--ink) 44%, transparent);
+  transition: background 0.6s var(--ease), visibility 0s;
+}
+
+.sheet-panel {
+  position: absolute;
+  inset: auto 0 0 0;
+  /* A band of the page stays visible above it — the whole point of a sheet. It
+     has to clear --nav-h by enough to show actual page: at 72px all you saw
+     was a dimmed nav bar, which reads as chrome, not as "the site is still
+     under here". 13vh puts ~50px of the panel below the nav on a laptop and
+     still leaves room for a forty-line drinks list. */
+  top: clamp(56px, 13vh, 148px);
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border-radius: 16px 16px 0 0;
+  overflow: hidden;                    /* clip the bar to the rounded corners */
+  transform: translateY(102%);
+  transition: transform 0.42s cubic-bezier(0.5, 0, 0.75, 0.4);
+  box-shadow: 0 -24px 60px -34px rgba(0, 0, 0, 0.55);
+}
+.sheet--in .sheet-panel {
+  transform: none;
+  /* Quick off the bottom, then a long soft landing, with no bounce. */
+  transition: transform 0.7s cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+
+/* ── the switcher ────────────────────────────────────────────────────────
+   Tabs, never a dropdown: with three or four items a dropdown costs a click to
+   reveal what tabs show for nothing. */
+.sheet-bar {
+  flex: 0 0 auto;
+  height: var(--nav-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--rule);
+}
+.sheet-tabs { display: flex; }
+.sheet-tab {
+  position: relative;
+  padding: 8px 2px;
+  margin-right: 22px;
+  font: inherit;
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.2s var(--ease);
+}
+.sheet-tab:last-child { margin-right: 0; }
+.sheet-tab::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 2px;
+  height: 1px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.32s var(--ease);
+}
+.sheet-tab:hover,
+.sheet-tab.current { color: var(--ink); }
+.sheet-tab.current::after { transform: scaleX(1); }
+.sheet-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.sheet-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  /* 44px to press, without moving the X in from the edge */
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: flex-end;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  transition: color 0.2s var(--ease);
+}
+.sheet-close:hover { color: var(--accent); }
+.sheet-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* ── the sheet contents ──────────────────────────────────────────────────
+   The masthead — name, then hours — is centred and the dishes below
+   it are not. That is the split a printed menu already makes: the head is a
+   title block you read once, the list is a column you scan down, and scanning
+   wants a hard left edge to return to. */
+.sheet-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.sheet-scroll--swap { animation: sheet-in 0.34s var(--ease) both; }
+@keyframes sheet-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: none; }
+}
+.sheet-body { padding: 32px 0 clamp(40px, 8vh, 90px); }
+
+.sheet-head { text-align: center; margin-bottom: 36px; }
+/* Both lines are trimmed to their capitals and baseline, so the 32px over the
+   title and the 24px under it are what you see, not that plus the font's own
+   spare room. A browser without text-box just sits a few pixels looser. */
+.sheet-name {
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: clamp(36px, 4.4vw, 52px);  /* the tab above already says it once */
+  line-height: 1;
+  letter-spacing: -0.02em;
+  text-box: trim-both cap alphabetic;
+}
+/* programmatic focus target for the announce-on-swap — never reached by Tab,
+   so it must not paint a ring across the whole heading */
+.sheet-name:focus { outline: none; }
+.sheet-when {
+  margin-top: 24px;
+  text-box: trim-both cap alphabetic;
+  font-size: 13px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Two columns: the section's name, then its dishes on hairlines. The name stays
+   in view while its dishes scroll past, which is what makes the wine list
+   navigable. The block is kept narrow so the pair reads as one thing with air
+   on both sides; the first column is as wide as "Sober curious" needs. */
+.sheet-group {
+  display: grid;
+  grid-template-columns: 146px minmax(0, 1fr);
+  column-gap: 22px;
+  max-width: 700px;
+  margin: 0 auto 48px;
+}
+.sheet-group:last-child { margin-bottom: 0; }
+.sheet-group h3 {
+  grid-column: 1;
+  grid-row: 2 / span 2;
+  align-self: start;
+  position: sticky;
+  top: 16px;
+  padding-top: 12px;                   /* on the first dish's baseline */
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 23px;
+  line-height: 1.2;
+  letter-spacing: -0.012em;
+  text-transform: none;                /* base.css sets h3 in capitals */
+  margin: 0;
+  color: var(--green);
+}
+.sheet-group ul { grid-area: 3 / 2; list-style: none; }
+.sheet-group li { padding: 13px 0; border-top: 1px solid var(--rule); }
+.sheet-group li:last-child { border-bottom: 1px solid var(--rule); }
+
+/* A group heading outranks the sections beneath it — "Wine" over Sparkling,
+   White, Red. */
+.sheet-supergroup {
+  grid-area: 1 / 1 / 2 / -1;
+  margin: 8px 0 16px;
+  font-family: var(--serif);
+  font-weight: 400;
+  font-size: 32px;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.sheet-group:first-of-type .sheet-supergroup { margin-top: 0; }
+
+/* Section note — add-ons and the like. Over the dishes and clearly not one:
+   no price column. */
+.sheet-gnote {
+  grid-area: 2 / 2;
+  padding: 17px 0 12px;
+  font-size: 13.5px;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+
+.sheet-item { display: flex; align-items: baseline; gap: 12px; }
+.sheet-dish { font-family: var(--serif); font-size: 19px; line-height: 1.3; }
+.sheet-price {
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-left: 18px;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.sheet-desc { margin-top: 3px; font-size: 14px; color: var(--muted); max-width: 46ch; }
+
+/* ── 86'd items and stock ───────────────────────────────────────────────────
+   An 86'd dish stays on the menu. Removing it makes the page look like it
+   never had the dish; striking it makes the restaurant look open and busy,
+   which is the truth. */
+.sheet-group li.is-out .sheet-dish {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--rule);
+  color: var(--muted);
+}
+.sheet-group li.is-out .sheet-price,
+.sheet-group li.is-out .sheet-desc { opacity: 0.5; }
+
+.sheet-86 {
+  flex: 0 0 auto;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  padding: 2px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  color: var(--muted);
+  transform: translateY(-2px);
+}
+.sheet-stock {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+  transform: translateY(-1px);
+}
+
+/* ── the picture beside a dish ───────────────────────────────────────────
+   See DishPhotos.tsx. The outer box only travels between rows, the inner one
+   only pops, so the two motions can overlap without fighting. */
+.sheet-body { position: relative; }
+.sheet-dish { transition: color 0.2s var(--ease); }
+.sheet-group li[data-lit] .sheet-dish { color: var(--accent); }
+.dish-pop {
+  position: absolute;
+  top: 0; left: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.dish-pop--glide { transition: transform 0.5s cubic-bezier(0.22, 0.9, 0.24, 1); }
+.dish-card {
+  position: relative;
+  padding: 8px;
+  background: #fffdf6;                 /* a print, a shade lighter than the page */
+  border-radius: 3px;
+  box-shadow: 0 1px 2px rgba(23, 20, 18, 0.14), 0 18px 36px -16px rgba(23, 20, 18, 0.42);
+  opacity: 0;
+  transform: translateX(-14px) scale(0.9) rotate(-3deg);
+  transform-origin: 0 50%;             /* it comes out of the row it belongs to */
+  transition: opacity 0.18s var(--ease), transform 0.22s var(--ease);
+}
+.dish-pop--under .dish-card { transform: translateY(-8px) scale(0.92); transform-origin: 100% 0; }
+.dish-pop--on .dish-card {
+  opacity: 1;
+  transform: rotate(1.2deg);
+  transition: opacity 0.2s var(--ease), transform 0.46s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.dish-frame { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: var(--rule); }
+.dish-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.dish-now { animation: dish-in 0.32s var(--ease) both; }
+@keyframes dish-in { from { opacity: 0; transform: scale(1.06); } }
+.dish-mark {
+  position: absolute;
+  left: 16px; bottom: 16px;
+  padding: 5px 8px 4px;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: #fffdf6;
+}
+
+/* No room for a margin column: the name goes over its dishes. */
+@media (max-width: 760px) {
+  .sheet-group { display: block; margin-bottom: 40px; }
+  .sheet-group h3 { position: static; padding: 0 0 10px; }
+  .sheet-gnote { padding: 0 0 12px; }
+}
+
+@media (max-width: 640px) {
+  .sheet-bar { padding: 0 18px; gap: 0; }
+  /* four menus on one line, down to a 360px phone */
+  .sheet-tab {
+    margin-right: clamp(9px, 3.6vw, 16px);
+    font-size: clamp(11px, 3.1vw, 12px);
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+  .sheet-close span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet--in,
+  .sheet-panel,
+  .sheet--in .sheet-panel { transition: none; }
+  .sheet-scroll--swap,
+  .dish-now { animation: none; }
+  .dish-pop--glide { transition: none; }
+  .dish-card,
+  .dish-pop--under .dish-card { transform: none; transition: opacity 0.15s linear; }
+  .dish-pop--on .dish-card { transform: none; }
+}

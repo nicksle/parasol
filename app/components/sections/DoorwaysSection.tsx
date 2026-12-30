@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import type { Section } from "~/content/types";
 import Heading from "../Heading";
 import Picture from "../Picture";
+import { useOpenMenu } from "../menu/MenuContext";
 
 type Doorways = Extract<Section, { kind: "doorways" }>;
 
@@ -14,7 +14,13 @@ const Arrow = () => (
 );
 
 /* Three equal columns divided by hairlines: a fork in the road where all three
- * lead somewhere. Each one is a route, not a panel — see content/pages/services.ts. */
+ * lead somewhere, so all three carry equal weight and none of them is styled
+ * as the recommendation.
+ *
+ * Each one opens the menu sheet rather than navigating. The menus come from
+ * Mise at runtime (content/feed.ts), so they are not routes any more — there
+ * is no build output for /dinner to be, and a page that had to be rebuilt to
+ * change a price is the thing this replaced. */
 export default function DoorwaysSection({
   section,
   isFirst,
@@ -22,6 +28,8 @@ export default function DoorwaysSection({
   section: Doorways;
   isFirst: boolean;
 }) {
+  const openMenu = useOpenMenu();
+
   /* Which column the pointer is over. The resting state is the first door
      rather than "nothing", so the plate is never empty — and a touch device,
      which never fires mouseenter, still gets a picture. */
@@ -40,7 +48,15 @@ export default function DoorwaysSection({
       <div className="reveal plate" aria-hidden="true">
         {section.doors.map((door, i) => (
           <div key={door.slug} className={`plate-shot${i === active ? " is-on" : ""}`}>
-            <Picture image={door.image} priority={i === 0} />
+            <Picture
+              image={door.image}
+              alt=""
+              /* The plate is the width of .wrap and never wider than 980px. */
+              sizes="(max-width: 1028px) 100vw, 980px"
+              /* The first plate is on screen the moment the panel is, and it
+                 is the only image above the fold on this route. */
+              priority={i === 0}
+            />
           </div>
         ))}
       </div>
@@ -49,16 +65,21 @@ export default function DoorwaysSection({
         {section.doors.map((door, i) => (
           <li className="door" key={door.slug} onMouseEnter={() => setActive(i)}>
             <p className="door-when">{door.when}</p>
-            <h3 className="door-name">
-              <Link to={`/${door.slug}`} onFocus={() => setActive(i)}>
-                {door.name}
-              </Link>
-            </h3>
+            <h3 className="door-name">{door.name}</h3>
             <p className="door-line">{door.line}</p>
-            <span className="door-go" aria-hidden="true">
+            {/* The button carries the accessible name, not the heading: a
+                heading is not an interactive element, and the whole cell is
+                the target via ::after so the label does not become a small
+                word in the middle of a large clickable-looking block. */}
+            <button
+              className="door-go"
+              type="button"
+              onFocus={() => setActive(i)}
+              onClick={() => openMenu(door.slug)}
+            >
               {door.go}
               <Arrow />
-            </span>
+            </button>
           </li>
         ))}
       </ul>

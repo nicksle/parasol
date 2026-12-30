@@ -9,7 +9,13 @@ import { useEffect, useRef, useState } from "react";
  * or a scrollable child too, which a document-level handler cannot manage.
  * See docs/vertical-pager-skeleton.md — "The snapping is deliberately boring". */
 
-/** Which panel is on screen, and the URL hash following it. */
+/** Which panel is on screen, and the URL hash following it.
+ *
+ * `enabled` is switched off while the menu sheet is open. The sheet owns the
+ * hash then (#menu/dinner — see hooks/useMenuRoute.ts), and an observer still
+ * running underneath would overwrite it with whichever panel happens to be
+ * behind the scrim. The site is inert and not scrolling at that point, so
+ * there is nothing to observe either. */
 export function useActivePanel(ids: string[], enabled = true): string {
   const [active, setActive] = useState(() => ids[0] ?? "");
   const currentRef = useRef(active);

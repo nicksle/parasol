@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import Parasol from './Parasol.jsx';
 import {
   riseAt,
@@ -11,6 +11,21 @@ import {
   TIMELINE_END,
 } from '../lib/introTimeline.js';
 import { WORD, SHAPE, BACKDROP, LOCKUP, layoutFor } from '../lib/introConfig.js';
+import { PALETTES, getLight, watchLight } from '../lib/light.js';
+import { onHeroExit, letterLift, wordFade } from '../lib/heroMotion.js';
+
+/* The wordmark and the tagline are centred on the screen as one block. The
+   tagline is HTML with its own gap, size and line count, so ask it: the lift is
+   half of what it adds below the wordmark, down to the last line's ink. */
+function measureLockup() {
+  const tag = document.querySelector('.hero-tagline');
+  if (!tag?.offsetHeight) return LOCKUP.lift;
+  const cs = getComputedStyle(tag);
+  const size = parseFloat(cs.fontSize);
+  // the empty part of the last line, under its capitals
+  const under = (parseFloat(cs.lineHeight) - size * 0.72) / 2;
+  return (parseFloat(cs.marginTop) + tag.offsetHeight - under) / 2;
+}
 
 /**
  * Three beats on one clock:
@@ -20,27 +35,40 @@ import { WORD, SHAPE, BACKDROP, LOCKUP, layoutFor } from '../lib/introConfig.js'
  *   2.5 – 3.6   wordmark grows to the viewport edges, parasol fades out
  *   4.0         onDone
  *
+ * `settled` mounts it already on its last frame, for a visitor who arrived on
+ * a deep link: no animation, but the hero they scroll up to is the same hero.
+ * `ivy` lets the plant on the wordmark respond to the pointer (lib/ivy.js).
+ *
  * onDone fires but the intro does NOT unmount itself — see the note at the
  * bottom of this file about the handoff.
  */
-export default function Intro({ onDone, className = '' }) {
+export default function Intro({ onDone, className = '', settled = false, ivy = false }) {
+  // day or night over the restaurant; can change under an open page
+  const palette = PALETTES[useSyncExternalStore(watchLight, getLight, () => 'night')];
+  const paletteRef = useRef(palette);
+  paletteRef.current = palette;
+
   const svgRef = useRef(null);
   const parasolRef = useRef(null);
   const parasolWrapRef = useRef(null);
   const wordWrapRef = useRef(null);
   const wordRef = useRef(null);
   const backdropRef = useRef(null);
+  const ivyBackRef = useRef(null);
+  const ivyFrontRef = useRef(null);
   // lets the resize effect below re-render the settled end frame
   const drawRef = useRef(null);
 
   const naturalWidthRef = useRef(0);
   const ascentRatioRef = useRef(0.72);
+  // half of everything hanging under the wordmark, px: see measureLockup
+  const liftRef = useRef(LOCKUP.lift);
   // the wordmark's optical centre, in viewBox units — what act two scales about
   const midRef = useRef(CY_BASE);
   // where the camera actually lands: that centre, raised by LOCKUP.lift
   const cyTargetRef = useRef(CY_BASE);
   const rafRef = useRef(0);
-  const doneRef = useRef(false);
+  const doneRef = useRef(settled);
 
   const [view, setView] = useState(() => ({
     layout: layoutFor(typeof window === 'undefined' ? 1440 : window.innerWidth),
@@ -60,10 +88,13 @@ export default function Intro({ onDone, className = '' }) {
   aspectRef.current = view.aspect;
 
   useEffect(() => {
+    /* The stage's own height, not the window's: once the wordmark scrolls with
+       the page, a phone's address bar sliding away must not resize it. */
     const onResize = () =>
       setView({
         layout: layoutFor(window.innerWidth),
-        aspect: window.innerWidth / window.innerHeight,
+        aspect:
+          window.innerWidth / (svgRef.current?.clientHeight || window.innerHeight),
       });
     onResize();
     window.addEventListener('resize', onResize);
@@ -82,11 +113,15 @@ export default function Intro({ onDone, className = '' }) {
       if (cancelled || !wordRef.current) return;
       try {
         naturalWidthRef.current = wordRef.current.getComputedTextLength();
-        // real ink height, so act two scales about the true optical centre
-        const bb = wordRef.current.getBBox();
-        const baseline = Number(wordRef.current.getAttribute('y')) || 0;
-        const asc = baseline - bb.y;
-        if (asc > 0) ascentRatioRef.current = asc / layout.wordSize;
+        /* Real ink height, so act two scales about the true optical centre.
+           From the canvas and not getBBox(): that returns the font's line box,
+           which has a band of nothing above the capitals and put the whole
+           lockup a good 30px low. */
+        const c = document.createElement('canvas').getContext('2d');
+        c.font = `400 100px ${getComputedStyle(wordRef.current).fontFamily}`;
+        const asc = c.measureText(WORD.text).actualBoundingBoxAscent / 100;
+        if (asc > 0) ascentRatioRef.current = asc;
+        liftRef.current = measureLockup();
       } catch {
         naturalWidthRef.current = layout.wordSize * 0.62 * WORD.text.length;
       }
@@ -140,20 +175,20 @@ export default function Intro({ onDone, className = '' }) {
       // the photograph, arriving as the parasol leaves
       const bd = backdropAt(t);
       if (backdropRef.current) {
-        backdropRef.current.style.opacity = (bd * BACKDROP.opacity).toFixed(3);
+        backdropRef.current.style.opacity = (bd * paletteRef.current.photoOpacity).toFixed(3);
         const bs = 1 + (BACKDROP.scale - 1) * (1 - bd);
         backdropRef.current.style.transform = `scale(${bs.toFixed(4)})`;
       }
 
       /* Act two scales the word about `mid`, so that is where the camera would
-         go to centre the wordmark alone. Raising the camera by LOCKUP.lift
+         go to centre the wordmark alone. Raising the camera by the lockup's lift
          instead centres the wordmark + tagline pair: a bigger cy means the
          viewBox window sits lower in content space, so the content rides up.
          The tagline follows for free — it is pinned to the baseline this
          publishes below. */
       midRef.current = mid;
       const pxPerUnit = window.innerWidth / layout.viewportW;
-      cyTargetRef.current = mid + LOCKUP.lift / pxPerUnit;
+      cyTargetRef.current = mid + liftRef.current / pxPerUnit;
       const vb = heroViewBox(layout, aspectRef.current, cyAt(t, cyTargetRef.current));
       svgRef.current?.setAttribute(
         'viewBox',
@@ -241,16 +276,65 @@ export default function Intro({ onDone, className = '' }) {
      this redraws the settled frame: viewBox, camera centre, backdrop and the
      published baseline all recomputed for the new window. */
   useLayoutEffect(() => {
+    liftRef.current = measureLockup();
     if (doneRef.current) drawRef.current?.(TIMELINE_END);
-  }, [view]);
+  }, [view, palette]);
+
+  /* The way out: as the hero scrolls off, the letters peel away one after the
+     next, a little faster than the page. `dy` is relative, so each entry is the
+     difference from the letter before; it moves glyphs without re-setting the
+     word, so kerning and the measured width are untouched. */
+  useEffect(() => {
+    if (!ivy) return;
+    return onHeroExit((p) => {
+      const word = wordRef.current;
+      if (!word) return;
+      let before = 0;
+      const dy = Array.from(WORD.text, (_, i) => {
+        const y = -letterLift(p, i) * layout.wordSize;
+        const step = y - before;
+        before = y;
+        return step.toFixed(3);
+      });
+      word.setAttribute('dy', p ? dy.join(' ') : '0');
+      const fade = wordFade(p).toFixed(3);
+      wordWrapRef.current?.setAttribute('opacity', fade);
+      for (const cv of [ivyBackRef.current, ivyFrontRef.current]) cv.style.opacity = fade;
+    });
+  }, [ivy, layout]);
+
+  useEffect(() => {
+    if (!ivy) return;
+    let stop = null;
+    let gone = false;
+    /* Its own chunk, fetched once the hero is live: nobody waits on a hover
+       effect to see the page. If it never arrives, the wordmark is just type. */
+    import('../lib/ivy.js')
+      .then(({ createIvy }) => {
+        if (gone) return;
+        stop = createIvy({
+          word: wordRef.current,
+          back: ivyBackRef.current,
+          front: ivyFrontRef.current,
+        });
+      })
+      .catch(() => {});
+    return () => {
+      gone = true;
+      stop?.();
+    };
+  }, [ivy, layout]);
 
   return (
     <div className={`intro${className ? ' ' + className : ''}`} aria-hidden="true">
       <div
         ref={backdropRef}
         className="intro-backdrop"
-        style={{ backgroundImage: `url(${BACKDROP.url})` }}
+        style={{ backgroundImage: `url(${palette.photo})` }}
       />
+      {/* The wordmark sits between these two, which is what lets a stem pass
+          behind a letter and come back in front of it. */}
+      <canvas ref={ivyBackRef} className="ivy ivy--back" />
       <svg
         ref={svgRef}
         className="intro-stage"
@@ -258,7 +342,7 @@ export default function Intro({ onDone, className = '' }) {
         preserveAspectRatio="xMidYMid meet"
       >
         <g ref={parasolWrapRef}>
-          <Parasol ref={parasolRef} />
+          <Parasol ref={parasolRef} palette={palette} />
         </g>
         <g ref={wordWrapRef} opacity="0">
           <text
@@ -269,12 +353,13 @@ export default function Intro({ onDone, className = '' }) {
             textAnchor="middle"
             fontSize={layout.wordSize}
             letterSpacing={WORD.track * layout.wordSize}
-            fill={WORD.fill}
+            fill={palette.word}
           >
             {WORD.text}
           </text>
         </g>
       </svg>
+      <canvas ref={ivyFrontRef} className="ivy ivy--front" />
       <span className="sr-only">{WORD.text}</span>
     </div>
   );

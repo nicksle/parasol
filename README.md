@@ -64,7 +64,9 @@ app/
     Intro, Parasol  the opening animation (see docs/intro-dropin.md)
   routes/           one file per prerendered route
   root.tsx          document shell, boot script, error screen
-  lib/              intro geometry, timeline, tuned constants
+  lib/              intro geometry, timeline, tuned constants; day and night
+                    (light.js); the ivy on the
+                    hero wordmark (tune it in ivyConfig.js)
   styles/           tokens, base, pager, sections, drinks, intro
 react-router.config.ts   ssr:false + the prerender list
 scripts/                 budgets, Pages layout, verification
@@ -83,7 +85,7 @@ someone already on the site, and is invisible to everything else.
 
 | Route | Why it is a route and not a panel |
 | --- | --- |
-| `/` | the pager: hero, join us, about, drinks, visit, reserve |
+| `/` | the pager: hero, join us, about, contact, and the footer |
 | `/brunch` | own title, own description, own reason to be linked to |
 | `/happy-hour` | ditto |
 | `/dinner` | ditto |
@@ -160,7 +162,7 @@ real photography in the repo yet. That is the number to watch when there is.
 
 ## What is still placeholder
 
-All of the copy. The address, the hours, the reservation link. The photography
+Most of the copy. (The address, hours and links are real: `app/content/visit.ts`.) The photography
 is hotlinked from Unsplash under its licence, with credits in
 `content/pages/home.ts` — swap `src`, and update `width`/`height` in the same
 edit, because those two fields are most of the CLS budget.

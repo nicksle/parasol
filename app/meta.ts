@@ -7,13 +7,22 @@ import { SITE_NAME, SITE_URL, absolute } from "./site";
 export function pageMeta(page: Page | undefined) {
   if (!page) return [{ title: SITE_NAME }];
 
-  /* The card image: the first real photograph on the page. The home page has
-     none yet — its doorway shots belong to the doors, not to the page — so it
-     falls back to the dinner room, which is the most representative. */
-  const firstImage = page.sections.find(
-    (s): s is Extract<typeof s, { kind: "feature" }> => s.kind === "feature",
-  )?.image;
-  const image = firstImage?.src ?? null;
+  /* The card image is named by the page (content/pages/home.ts), falling back
+     to the first feature photograph on a page that has one. It used to be
+     found by searching the sections, which stopped working the moment the
+     representative picture was one of eight in a carousel — an unfurler
+     showing a blurred corner of a patio is worse than showing nothing.
+
+     The URL must be absolute and it must be a real file: a relative og:image
+     is simply dropped by every unfurler, which is the failure this whole
+     prerendering exercise exists to avoid. */
+  const chosen =
+    page.card ??
+    page.sections.find((s): s is Extract<typeof s, { kind: "feature" }> => s.kind === "feature")
+      ?.image;
+  const image = chosen
+    ? absolute(`img/${chosen.name}-${chosen.widths[chosen.widths.length - 1]}.jpg`)
+    : null;
   const url = page.path === "/" ? `${SITE_URL}/` : absolute(page.path.slice(1));
 
   return [
@@ -24,11 +33,12 @@ export function pageMeta(page: Page | undefined) {
     { property: "og:title", content: page.title },
     { property: "og:description", content: page.description },
     { property: "og:url", content: url },
-    ...(image
+    ...(image && chosen
       ? [
-          { property: "og:image", content: `${image}&w=1200&h=630` },
-          { property: "og:image:width", content: "1200" },
-          { property: "og:image:height", content: "630" },
+          { property: "og:image", content: image },
+          { property: "og:image:alt", content: chosen.alt },
+          { property: "og:image:width", content: String(chosen.width) },
+          { property: "og:image:height", content: String(chosen.height) },
           { name: "twitter:card", content: "summary_large_image" },
         ]
       : [{ name: "twitter:card", content: "summary" }]),
