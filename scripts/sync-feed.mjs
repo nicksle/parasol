@@ -64,6 +64,7 @@ const seed = {
   menus: feed.menus.map((menu) => ({
     slug: menu.slug,
     name: menu.name,
+    ...(menu.notes ? { notes: menu.notes } : {}),
     sections: (menu.sections ?? []).map((section) => ({
       name: section.name,
       group: section.group ?? "",

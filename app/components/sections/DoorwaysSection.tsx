@@ -75,7 +75,7 @@ export default function DoorwaysSection({
               className="door-go"
               type="button"
               onFocus={() => setActive(i)}
-              onClick={() => openMenu(door.slug)}
+              onClick={() => openMenu(door.opens)}
             >
               {door.go}
               <Arrow />

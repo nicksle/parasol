@@ -233,6 +233,11 @@ export default function MenuSheet({ feed, route }: { feed: Feed; route: MenuRout
                   </ul>
                 </section>
               ))}
+              {menu.notes.length ? (
+                <div className="sheet-notes">
+                  {menu.notes.map((note) => <p key={note}>{note}</p>)}
+                </div>
+              ) : null}
             </DishPhotos>
           </div>
         </div>

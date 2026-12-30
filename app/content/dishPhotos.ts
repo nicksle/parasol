@@ -11,10 +11,10 @@
      2. `image` in the feed   a full URL on the item, if Mise ever sends one
      3. PLACEHOLDERS       a drawing for the section, marked "Photo to come"
 
-   BEFORE THE SITE IS PUBLIC, set USE_PLACEHOLDERS to false. Every dish that
-   still has no photograph then simply has no pop-out. */
+   The drawings are for working with: `npm run dev` and the preview show them,
+   the built site does not. There, a dish with no photograph has no pop-out. */
 
-const USE_PLACEHOLDERS = true;
+const USE_PLACEHOLDERS = import.meta.env.DEV || import.meta.env.VITE_PLACEHOLDERS === "1";
 
 /** Dish name exactly as it prints on the menu -> file in public/img/dishes/ */
 const PHOTOS: Record<string, string> = {};
@@ -22,22 +22,24 @@ const PHOTOS: Record<string, string> = {};
 /* Section name -> drawing. The wines are left out on purpose: a list of
    bottles does not need pictures, and it shows what "no picture" looks like. */
 const PLACEHOLDERS: Record<string, string> = {
+  "To start": "glass",
+  "Breakfast-y": "plate",
+  "Salad-ish": "bowl",
   Baked: "pastry",
-  Sweet: "pastry",
-  Appetizers: "plate",
-  Greens: "bowl",
-  Sandwiches: "plate",
-  "Happy Hour": "plate",
-  Plates: "plate",
-  Sides: "bowl",
+  Handheld: "plate",
+  "On the side": "plate",
+  "For the table": "plate",
+  "Bistro plates": "plate",
+  "Sweet finish": "pastry",
   Cocktails: "glass",
   "Sober curious": "glass",
 };
 
 /* The exceptions, where a dish is not what the rest of its section is. */
 const PLACEHOLDER_FOR: Record<string, string> = {
-  "Parasol Spritz": "glass",
-  "Sancerre, by the glass": "",
+  "Oysters & Bubbles*": "plate",
+  "Yogurt Parfait": "bowl",
+  "Fresh Fruit": "bowl",
 };
 
 export type DishPhoto = { src: string; placeholder: boolean };

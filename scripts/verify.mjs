@@ -32,9 +32,13 @@ const TYPES = {
   ".webp": "image/webp",
 };
 
+const PREFIX = (process.env.BASE_PATH ?? "/").replace(/\/$/, "");
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, "http://localhost");
-  let p = join(ROOT, decodeURIComponent(url.pathname));
+  /* Built for a sub-path, the site must work at that path and only there: a URL
+     that forgot its base has to fail here, not on GitHub Pages. */
+  const inside = url.pathname.startsWith(PREFIX + "/");
+  let p = inside ? join(ROOT, decodeURIComponent(url.pathname.slice(PREFIX.length))) : join(ROOT, "outside-base");
   if (existsSync(p) && statSync(p).isDirectory()) p = join(p, "index.html");
   if (!existsSync(p)) {
     res.writeHead(404, { "content-type": "text/html" });
@@ -45,7 +49,7 @@ const server = http.createServer((req, res) => {
 });
 
 await new Promise((r) => server.listen(4173, r));
-const BASE = "http://localhost:4173";
+const BASE = "http://localhost:4173" + PREFIX;
 
 const results = [];
 const ok = (name, pass, detail = "") => {
@@ -103,6 +107,7 @@ const PANELS = ["hero", "join-us", "about", "contact"];
   ok("aria-labelledby resolves", audit.labelled);
   ok("panels focusable by script", audit.tabindex);
   ok("no horizontal overflow at 1440", audit.overflow);
+  ok("asks search engines to stay away until it replaces parasolsf.com", (await page.locator("meta[name=robots]").getAttribute("content")).includes("noindex"));
   ok("prerendered title", audit.title.length > 8 && audit.title !== "Parasol", audit.title);
   await page.context().close();
 }
@@ -397,28 +402,33 @@ const PANELS = ["hero", "join-us", "about", "contact"];
     await page.evaluate(() => performance.getEntriesByType("resource").some((r) => r.name.endsWith("/menu.json") && r.responseStatus === 200)),
   );
 
-  /* a dish with a picture pops it out in the margin; moving off puts it away */
-  await page.mouse.move(5, 5);
-  const photo = () =>
-    page.evaluate(() => {
-      const pop = document.querySelector(".dish-pop--on");
-      if (!pop) return null;
-      const b = pop.getBoundingClientRect();
-      const col = document.querySelector(".sheet-group li").getBoundingClientRect();
-      const img = pop.querySelector(".dish-now");
-      return { clear: b.left > col.right, inside: b.right <= innerWidth && b.bottom <= innerHeight, loaded: img.naturalWidth > 0, y: b.top };
-    });
-  await page.locator(".sheet-group li").nth(0).hover();
-  await page.waitForTimeout(500);
-  const one = await photo();
-  await page.locator(".sheet-group li").nth(1).hover();
-  await page.waitForTimeout(700);
-  const two = await photo();
-  ok("hovering a dish pops out its picture, clear of the text", !!one && one.clear && one.inside && one.loaded, JSON.stringify(one));
-  ok("the picture follows to the next dish", !!two && two.y > one.y + 20 && two.inside, `${one?.y} -> ${two?.y}`);
-  await page.locator(".sheet-name").hover();
-  await page.waitForTimeout(400);
-  ok("and goes when you leave the list", (await photo()) === null);
+  ok("the raw-food advisory is on the menu", (await page.locator(".sheet-notes").textContent()).includes("undercooked"));
+  ok("no placeholder on a public build", process.env.VITE_PLACEHOLDERS === "1" || (await page.locator("[data-placeholder]").count()) === 0);
+
+  if (await page.locator(".sheet-group li[data-photo]").count()) {
+    /* a dish with a picture pops it out in the margin; moving off puts it away */
+    await page.mouse.move(5, 5);
+    const photo = () =>
+      page.evaluate(() => {
+        const pop = document.querySelector(".dish-pop--on");
+        if (!pop) return null;
+        const b = pop.getBoundingClientRect();
+        const col = document.querySelector(".sheet-group li").getBoundingClientRect();
+        const img = pop.querySelector(".dish-now");
+        return { clear: b.left > col.right, inside: b.right <= innerWidth && b.bottom <= innerHeight, loaded: img.naturalWidth > 0, y: b.top };
+      });
+    await page.locator(".sheet-group li").nth(0).hover();
+    await page.waitForTimeout(500);
+    const one = await photo();
+    await page.locator(".sheet-group li").nth(1).hover();
+    await page.waitForTimeout(700);
+    const two = await photo();
+    ok("hovering a dish pops out its picture, clear of the text", !!one && one.clear && one.inside && one.loaded, JSON.stringify(one));
+    ok("the picture follows to the next dish", !!two && two.y > one.y + 20 && two.inside, `${one?.y} -> ${two?.y}`);
+    await page.locator(".sheet-name").hover();
+    await page.waitForTimeout(400);
+    ok("and goes when you leave the list", (await photo()) === null);
+  }
 
   const head = await page.evaluate(() => {
     const box = (q) => document.querySelector(q).getBoundingClientRect();
@@ -443,7 +453,7 @@ const PANELS = ["hero", "join-us", "about", "contact"];
   await page.keyboard.press("ArrowRight");
   await page.waitForTimeout(500);
   const swapped = await page.evaluate(() => location.hash);
-  ok("arrow key swaps menus", swapped === "#menu/happy-hour", swapped);
+  ok("arrow key swaps menus", swapped === "#menu/dinner", swapped);
   await page.screenshot({ path: "verify-sheet.png" });
 
   const histBefore = await page.evaluate(() => history.length);
@@ -696,7 +706,8 @@ const PANELS = ["hero", "join-us", "about", "contact"];
   });
   ok("short screen drops always-stop", !short.taller || short.stop === "normal", JSON.stringify(short));
   ok("short screen keeps its landing point", short.align === "start", short.align);
-  ok("short screen stacks from the top", short.justify === "flex-start", short.justify);
+  /* newer Chrome reports flex-start back as flow-start; they are the same */
+  ok("short screen stacks from the top", ["flex-start", "flow-start"].includes(short.justify), short.justify);
   ok("nothing overflows above the panel", short.topReachable);
   await page.context().close();
 }

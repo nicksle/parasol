@@ -28,6 +28,8 @@ export type Image = {
  *  URL hash the sheet opens on, so all three stay in step by construction. */
 export type Door = {
   slug: string;
+  /** The menu it opens; its own, unless that one is not published. */
+  opens: string;
   name: string;
   when: string;
   line: string;

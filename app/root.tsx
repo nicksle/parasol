@@ -45,9 +45,10 @@ if(r.dataset.home==='true'&&!location.hash){
 export function Layout({ children }: { children: React.ReactNode }) {
   /* Only the home page opens with the animation. Deciding it from the path
      rather than from the route module keeps the boot script above free of any
-     knowledge of the basename — /parasol/ on Pages, / everywhere else. */
+     knowledge of the basename. The router has already taken /parasol/ off
+     by this point, so home is "/" on Pages too. */
   const { pathname } = useLocation();
-  const isHome = pathname === import.meta.env.BASE_URL;
+  const isHome = pathname === "/";
 
   return (
     <html lang="en" suppressHydrationWarning data-home={isHome ? "true" : undefined}>
@@ -94,7 +95,7 @@ export function ErrorBoundary({ error }: { error: unknown }) {
     <main className="error-page">
       <h1>{title}</h1>
       {detail ? <p>{String(detail)}</p> : null}
-      <a href="/">Back to the front</a>
+      <a href={import.meta.env.BASE_URL}>Back to the front</a>
     </main>
   );
 }

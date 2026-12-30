@@ -58,7 +58,8 @@ type RawItem = {
   stock?: number | null;
   glass?: number | null;
   bottle?: number | null;
-  price?: number | null;
+  /** Text when one number will not do: "5.50", "2 for 7 / 6 for 19". */
+  price?: number | string | null;
   glassAvailable?: boolean;
   bottleAvailable?: boolean;
   /** Not published by Mise today; used if it ever is. See dishPhotos.ts. */
@@ -66,7 +67,7 @@ type RawItem = {
 };
 
 type RawSection = { name: string; group?: string; note?: string; items?: RawItem[] };
-type RawMenu = { slug?: string; name?: string; sections?: RawSection[] };
+type RawMenu = { slug?: string; name?: string; notes?: string[]; sections?: RawSection[] };
 type RawFeed = { generatedAt?: string; source?: string; menus?: RawMenu[] };
 
 /* ── the shape the sheet reads ────────────────────────────────────────── */
@@ -100,6 +101,9 @@ export type Menu = {
   name: string;
   when: string;
   groups: MenuGroup[];
+  /** Printed small under the last dish: the raw-food advisory a menu has to
+   *  carry, and the service charge. */
+  notes: string[];
 };
 
 export type Feed = {
@@ -113,7 +117,7 @@ export type Feed = {
 
 /* ── translation ─────────────────────────────────────────────────────── */
 
-const money = (n: unknown) => (typeof n === "number" ? String(n) : null);
+const money = (n: unknown) => (typeof n === "number" || (typeof n === "string" && n) ? String(n) : null);
 
 /* A pour is two variations under one item — the glass can die while the cellar
    bottle lives, so both price and availability are per-variation. */
@@ -180,6 +184,7 @@ export function normalize(raw: unknown): Omit<Feed, "status" | "error"> | null {
       name: copy?.name || m.name || m.slug,
       when: copy?.when || "",
       groups,
+      notes: m.notes ?? [],
     };
     order.push(m.slug);
   }

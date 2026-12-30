@@ -29,29 +29,32 @@ import { ADDRESS, HOURS_SHORT, LINKS } from "../visit";
    random, and each door has one of its own: morning light, then a poured
    glass, then an evening room. The panel reads as one day getting later as
    your eye crosses it. */
-function door(slug: string, image: string, line: string, go: string): Door {
+function door(slug: string, image: string, line: string, go: string, opens = slug): Door {
   const copy = SERVICE_COPY[slug];
   if (!copy) throw new Error(`No editorial copy for the "${slug}" service.`);
-  return { slug, name: copy.name, when: copy.when, line, go, image: photo(image) };
+  return { slug, opens, name: copy.name, when: copy.when, line, go, image: photo(image) };
 }
 
 export const DOORS: Door[] = [
   door(
     "brunch",
     "daytime-conservatory",
-    "Borek and croissants from open, then salads, sandwiches and a burger.",
+    "Borek and croissants, eggs and toasts, then salads, sandwiches and a burger.",
     "See the daytime menu",
   ),
   door(
     "happy-hour",
     "happy-hour-counter",
-    "Half-price oysters and a short list of cold things, counter only.",
+    "Cocktails, wine and draft beer, in the hours between lunch and dinner.",
     "See what’s pouring",
+    /* Parasol does not publish a happy hour list, so this shows the drinks.
+       When Mise has one, drop this line and the door opens it. */
+    "drinks",
   ),
   door(
     "dinner",
     "dinner-room",
-    "Five courses, written that afternoon and cooked over the fire.",
+    "Plates for the table, then short rib, steak frites, octopus and gnocchi.",
     "See the menu",
   ),
 ];

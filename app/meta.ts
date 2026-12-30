@@ -1,5 +1,5 @@
 import type { Page } from "./content/types";
-import { SITE_NAME, SITE_URL, absolute } from "./site";
+import { INDEXED, SITE_NAME, SITE_URL, absolute } from "./site";
 
 /* The prerendered <head>. This is the whole payoff of framework mode: four
  * routes, four different titles and descriptions and preview cards, all of it
@@ -27,6 +27,7 @@ export function pageMeta(page: Page | undefined) {
 
   return [
     { title: page.title },
+    ...(INDEXED ? [] : [{ name: "robots", content: "noindex, nofollow" }]),
     { name: "description", content: page.description },
     { property: "og:type", content: "website" },
     { property: "og:site_name", content: SITE_NAME },

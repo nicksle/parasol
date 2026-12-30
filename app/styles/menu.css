@@ -187,7 +187,7 @@
   max-width: 700px;
   margin: 0 auto 48px;
 }
-.sheet-group:last-child { margin-bottom: 0; }
+.sheet-group:last-of-type { margin-bottom: 0; }
 .sheet-group h3 {
   grid-column: 1;
   grid-row: 2 / span 2;
@@ -244,6 +244,18 @@
   font-variant-numeric: tabular-nums;
 }
 .sheet-desc { margin-top: 3px; font-size: 14px; color: var(--muted); max-width: 46ch; }
+
+.sheet-notes {
+  max-width: 532px;
+  margin: 40px auto 0;
+  /* under the dishes, not under the names beside them */
+  translate: 84px 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.sheet-notes p + p { margin-top: 8px; }
+@media (max-width: 760px) { .sheet-notes { max-width: none; translate: none; } }
 
 /* ── 86'd items and stock ───────────────────────────────────────────────────
    An 86'd dish stays on the menu. Removing it makes the page look like it
